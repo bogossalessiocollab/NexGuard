@@ -23,7 +23,14 @@
 Bot → Privileged Gateway Intents : activer **Server Members Intent** et **Message Content Intent** (utilisés par l'anti-raid, l'XP, l'automod et /staffplus effectifs). Sans eux, la connexion échoue avec « Used disallowed intents ».
 Permissions du bot : Voir les salons, Envoyer des messages, Gérer les messages, Gérer les salons, Gérer les rôles, Modérer les membres, Expulser, Bannir, Ajouter des réactions.
 
-## Wispbyte (hébergement actuel)
-Serveur « NexGuard » #65e6f883 (FREE-EU-RO-39). Image Docker nodejs_22, JS_FILE = src/index.js, User Uploaded Files = 1.
-Le token se met dans Configuration → Environnement (fichier /.env) ; le bot charge ce fichier au démarrage.
-Mise à jour : arrêter, sauvegarder data/, importer le nouveau zip, décompresser, redémarrer.
+## Wispbyte (hébergement actuel) — mises à jour par GitHub
+- Serveur « NexGuard » #65e6f883 (FREE-EU-RO-39), image nodejs_22, démarrage par `index.js` à la racine.
+- À chaque démarrage, `index.js` récupère la dernière version de https://github.com/bogossalessiocollab/NexGuard (branche main), lance `npm install`, puis démarre `src/index.js`.
+- `.env` (token), `data/` (données des serveurs) et `node_modules` ne sont jamais modifiés par la mise à jour.
+- Publier une mise à jour : pousser sur main, puis cliquer « Redémarrer » sur Wispbyte. Le patch note de la nouvelle version (src/release.js) est publié automatiquement.
+- Couper la mise à jour automatique : ajouter `NEXGUARD_AUTO_UPDATE=0` dans Configuration → Environnement.
+- Sauvegardes : data/archive-*.tar.gz (créée avant la V21). Faire « Compresser » sur data/ avant chaque grosse mise à jour.
+- Compte gratuit : se connecter à wispbyte.com au moins une fois toutes les 2 semaines.
+
+## Historique
+- 06/12/2026 : V20 en ligne (100 commandes), puis V21 en ligne via GitHub (95 commandes, « NexGuard connecté : nexguard#5098 »).
