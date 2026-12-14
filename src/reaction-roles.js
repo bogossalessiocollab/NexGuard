@@ -11,7 +11,7 @@ const state=g=>{const s=getGuild(g.id);s.reactionRoles??={roles:[],channelId:nul
 const validRole=(guild,role,me)=>role&&role.id!==guild.id&&!role.managed&&role.position<me.roles.highest.position;
 export async function publishRolePanel(guild,channel,client){
  const cfg=state(guild),me=await guild.members.fetchMe();
- if(!channel?.isTextBased()||!channel.permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks]))throw Error('Permissions insuffisantes pour publier le panel.');
+ if(!channel?.isTextBased?.()||!channel.permissionsFor(me)?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks]))throw Error('Permissions insuffisantes pour publier le panel.');
  const choices=cfg.roles.slice(0,20);
  if(!choices.length)throw Error('Aucun rôle configuré. Utilise /rolesreaction ajouter.');
  const rows=[];for(let j=0;j<choices.length;j+=5){

@@ -10,7 +10,7 @@ const btn=(id,label,style)=>new ButtonBuilder().setCustomId(id).setLabel(label).
 const row=(...buttons)=>new ActionRowBuilder().addComponents(...buttons);
 const staff=(i,s)=>i.user.id===i.guild.ownerId||i.memberPermissions?.has(PermissionFlagsBits.ManageChannels)||Boolean(s.config.staffRole&&i.member.roles.cache.has(s.config.staffRole));
 const admin=i=>i.user.id===i.guild.ownerId||i.memberPermissions?.has(PermissionFlagsBits.ManageGuild);
-const alert=async(i,s,message)=>{const id=s.config.ticketLogs||s.config.logs;if(!id)return;const c=await i.guild.channels.fetch(id).catch(()=>null);if(c?.isTextBased())await c.send({content:message,allowedMentions:{parse:[]}}).catch(()=>{});};
+const alert=async(i,s,message)=>{const id=s.config.ticketLogs||s.config.logs;if(!id)return;const c=await i.guild.channels.fetch(id).catch(()=>null);if(c?.isTextBased?.())await c.send({content:message,allowedMentions:{parse:[]}}).catch(()=>{});};
 export const ticketV3JSON=[new SlashCommandBuilder().setName('ticketpanel').setDescription('Configurer et publier le panel de tickets')
  .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
  .addSubcommand(s=>s.setName('staff').setDescription('Définir le rôle de support').addRoleOption(o=>o.setName('role').setDescription('Rôle staff').setRequired(true)))

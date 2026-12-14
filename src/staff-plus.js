@@ -25,7 +25,7 @@ export async function handleStaffPlus(i,catalog){
   else {const found=members.filter(m=>m.roles.cache.has(role.id));await safe(i,`👥 **${role.name}** — ${found.size} membre(s)\n${found.first(30).map(m=>`• ${m.user.username}`).join('\n')||'Aucun membre.'}`);}
  }else if(sub==='alerte'){
   const channel=i.options.getChannel('salon'),msg=i.options.getString('message');
-  if(!channel?.isTextBased()||!channel.send)await safe(i,'Ce salon ne permet pas l’envoi de messages.');
+  if(!channel?.isTextBased?.()||!channel.send)await safe(i,'Ce salon ne permet pas l’envoi de messages.');
   else {try{await channel.send({content:`📣 **Information du staff**\n${msg}`,allowedMentions:{parse:[]}});await safe(i,'✅ Alerte envoyée.');}catch{await safe(i,'⛔ Impossible d’envoyer le message : vérifie les permissions du salon.');}}
  }else if(sub==='journal')await safe(i,`📜 **Dernières actions staff**\n${(s.staffSuite?.history||[]).slice(-12).map(h=>`• ${h.action||'Action'} — ${h.reason||'Sans motif'}`).join('\n')||'Aucune action enregistrée.'}`);
  else if(sub==='tickets')await safe(i,`🎫 **Tickets enregistrés** : ${Object.keys(s.tickets||{}).length}\n${Object.entries(s.tickets||{}).slice(0,15).map(([id,t])=>`• <#${id}> — ${t.status||'ouvert'}`).join('\n')||'Aucun ticket.'}`);

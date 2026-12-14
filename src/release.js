@@ -12,7 +12,8 @@ export const HISTORY=[
   '😂 /fun : blagues, faits étonnants, histoires, poèmes, surnoms et bien plus, avec du vrai contenu',
   '🪪 /profil carte : carte complète avec niveau, pièces, réputation, messages et succès ; bio et titre modifiables',
   '🏦 /economie : banque (depot, retrait), cadeau à un membre, missions disponibles, fabrication de couronnes',
-  '📝 Descriptions claires pour toutes les sous-commandes']},
+  '📝 Descriptions claires pour toutes les sous-commandes',
+  '🔧 Correction : messages de départ, journaux et rappels ne plantaient plus quand aucun salon n’était configuré']},
  {version:'21.0.0',title:'La grande mise à jour : sécurité, staff et communauté',changes:[
   '⚖️ /sanction : bannissements temporaires (30m, 12h, 7j…) avec débannissement automatique, casier complet par membre, numéros de cas, annulation et modification',
   '🧾 Chaque ban, kick, timeout et avertissement reçoit maintenant un numéro de cas',

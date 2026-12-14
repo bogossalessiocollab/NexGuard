@@ -65,7 +65,7 @@ export async function announceReleaseToGuild(guild, version=VERSION, force=false
  const targetId=announcementChannelId(cfg,guild);
  if(!targetId||(!force&&cfg.updateAnnouncementsLastVersion===version))return false;
  const channel=await guild.channels.fetch(targetId).catch(()=>null);
- if(!channel?.isTextBased()||!channel.send){console.warn(`Annonce impossible : salon introuvable ou non textuel (${guild.id})`);return false;}
+ if(!channel?.isTextBased?.()||!channel.send){console.warn(`Annonce impossible : salon introuvable ou non textuel (${guild.id})`);return false;}
  const content='📢 **Nouvelle mise à jour NexGuard !**';
  try{
   const me=await guild.members.fetchMe().catch(()=>null);
@@ -85,7 +85,7 @@ export async function announceUpcomingToGuild(guild){
  const state=getGuild(guild.id), cfg=state.config;
  if(!cfg.updateAnnouncementsChannel || !UPCOMING.length)return 0;
  const channel=await guild.channels.fetch(cfg.updateAnnouncementsChannel).catch(()=>null);
- if(!channel?.isTextBased() || typeof channel.send!=='function')return 0;
+ if(!channel?.isTextBased?.() || typeof channel.send!=='function')return 0;
  cfg.updateAnnouncementsUpcomingSent ??= [];
  let published=0;
  for(const upcoming of UPCOMING){

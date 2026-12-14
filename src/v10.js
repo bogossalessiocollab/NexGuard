@@ -124,7 +124,7 @@ export async function handleV10(i,client){
   const v=store();if(v.reviews[i.user.id]){await i.reply({content:'Tu as déjà donné ton avis.',flags:ephemeral});return true;}
   const reason=i.fields.getTextInputValue('reason').trim();v.reviews[i.user.id]={userId:i.user.id,rating:draft.rating,reason,at:Date.now(),guildId:i.guildId};save();
   const support=client.guilds.cache.get(SUPPORT_GUILD_ID);const c=v.reviewChannel&&await support?.channels.fetch(v.reviewChannel).catch(()=>null);
-  if(c?.isTextBased())await c.send({embeds:[new EmbedBuilder().setColor(0x2679dd).setTitle(`Nouvel avis NexGuard — ${stars(draft.rating)}`).setDescription(reason).addFields({name:'Utilisateur',value:`<@${i.user.id}>`},{name:'Total des avis',value:String(reviewStats().count)}).setTimestamp()],allowedMentions:{parse:[]}}).catch(e=>console.warn('Avis notification:',e.message));
+  if(c?.isTextBased?.())await c.send({embeds:[new EmbedBuilder().setColor(0x2679dd).setTitle(`Nouvel avis NexGuard — ${stars(draft.rating)}`).setDescription(reason).addFields({name:'Utilisateur',value:`<@${i.user.id}>`},{name:'Total des avis',value:String(reviewStats().count)}).setTimestamp()],allowedMentions:{parse:[]}}).catch(e=>console.warn('Avis notification:',e.message));
   await i.reply({content:`Merci ! Ton avis ${stars(draft.rating)} a été enregistré.`,flags:ephemeral});return true;
  }
  return false;
