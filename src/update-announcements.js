@@ -31,7 +31,7 @@ export async function handleUpdateAnnouncement(i){
  }
  const s=getGuild(i.guildId),sub=i.options.getSubcommand();
  if(sub==='statut'){
-  await i.reply({content:s.config.updateAnnouncementsChannel?`📢 Salon : <#${s.config.updateAnnouncementsChannel}>\nMention @everyone : ${s.config.updateAnnouncementsEveryone?'oui':'non'}\nDernière version annoncée : ${s.config.updateAnnouncementsLastVersion||'aucune'}`:(s.config.updateAnnouncementsDisabled?'Annonces automatiques désactivées.':`📢 Aucun salon choisi : les patch notes vont dans le salon système${i.guild.systemChannelId?` (<#${i.guild.systemChannelId}>)`:' (aucun salon système défini)'}. Choisis un salon avec /updateannonces activer ou coupe-les avec /updateannonces desactiver.`),flags:MessageFlags.Ephemeral});return true;
+  await i.reply({content:s.config.updateAnnouncementsChannel?`📢 Salon : <#${s.config.updateAnnouncementsChannel}>\nMention @everyone : ${s.config.updateAnnouncementsEveryone?'oui':'non'}\nDernière version annoncée : ${s.config.updateAnnouncementsLastVersion||'aucune'}`:(s.config.updateAnnouncementsDisabled?'Annonces automatiques désactivées.':`📢 Aucun salon choisi : les patch notes vont dans le salon système, sinon dans un salon comme #annonces ou #général${s.config.updateAnnouncementsLastChannel?` (dernier envoi : <#${s.config.updateAnnouncementsLastChannel}>)`:''}. Choisis un salon avec /updateannonces activer ou coupe-les avec /updateannonces desactiver.`),flags:MessageFlags.Ephemeral});return true;
  }
  if(sub==='publier'){
   if(!s.config.updateAnnouncementsChannel){await i.reply({content:'❌ Configure d’abord /updateannonces activer.',flags:MessageFlags.Ephemeral});return true;}
@@ -41,7 +41,7 @@ export async function handleUpdateAnnouncement(i){
  }
  if(sub==='desactiver'){
   delete s.config.updateAnnouncementsChannel;delete s.config.updateAnnouncementsEveryone;s.config.updateAnnouncementsDisabled=true;save();
-  await i.reply({content:'✅ Annonces automatiques désactivées (y compris dans le salon système).',flags:MessageFlags.Ephemeral});return true;
+  await i.reply({content:'✅ Annonces automatiques désactivées sur ce serveur.',flags:MessageFlags.Ephemeral});return true;
  }
  const channel=i.options.getChannel('salon');
  const me=await i.guild.members.fetchMe();
@@ -59,25 +59,41 @@ export async function handleUpdateAnnouncement(i){
  await announceUpcomingToGuild(i.guild);return true;
 }
 
+// V24 : ordre de préférence des salons pour qu'AUCUN serveur ne rate un patch note.
+const PREFERRED=/annonce|news|nouveaut|update|mise-?a-?jour|g[eé]n[eé]ral|general|chat|discussion|bienvenue|accueil|lobby/i;
+export function rankAnnouncementChannels(cfg,guild,channels){
+ if(cfg?.updateAnnouncementsDisabled)return [];
+ const ids=[];const add=id=>{if(id&&!ids.includes(id))ids.push(id);};
+ add(cfg?.updateAnnouncementsChannel);add(guild?.systemChannelId);
+ const text=channels.filter(c=>c.text&&c.canSend).sort((a,b)=>a.position-b.position);
+ for(const c of text.filter(c=>PREFERRED.test(c.name)))add(c.id);
+ for(const c of text)add(c.id);
+ return ids;
+}
 export async function announceReleaseToGuild(guild, version=VERSION, force=false){
  const s=getGuild(guild.id), cfg=s.config;
- // V21 : sans salon configuré, publication dans le salon système (sauf si les annonces ont été désactivées).
- const targetId=announcementChannelId(cfg,guild);
- if(!targetId||(!force&&cfg.updateAnnouncementsLastVersion===version))return false;
- const channel=await guild.channels.fetch(targetId).catch(()=>null);
- if(!channel?.isTextBased?.()||!channel.send){console.warn(`Annonce impossible : salon introuvable ou non textuel (${guild.id})`);return false;}
- const content='📢 **Nouvelle mise à jour NexGuard !**';
- try{
-  const me=await guild.members.fetchMe().catch(()=>null);
-  const perms=me&&channel.permissionsFor(me);
-  if(!perms?.has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks])){console.warn(`Patch note : permissions insuffisantes dans ${guild.id}/${channel.id}`);return false;}
-  await channel.send({content,embeds:[releaseAnnouncement(version)],allowedMentions:{parse:[]}});
-  cfg.updateAnnouncementsLastVersion=version;save();return true;
- }catch(e){console.error(`Annonce de mise à jour impossible (${guild.id}):`,e.message);return false;}
+ if(cfg.updateAnnouncementsDisabled||(!force&&cfg.updateAnnouncementsLastVersion===version))return false;
+ const me=await guild.members.fetchMe().catch(()=>null);if(!me)return false;
+ const need=[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks];
+ const all=await guild.channels.fetch().catch(()=>guild.channels.cache);
+ const list=[...(all?.values?.()||[])].filter(Boolean).map(c=>({id:c.id,name:c.name||'',position:c.rawPosition??c.position??0,text:c.type===ChannelType.GuildText||c.type===ChannelType.GuildAnnouncement,canSend:Boolean(c.permissionsFor?.(me)?.has(need))}));
+ const ids=rankAnnouncementChannels(cfg,guild,list).slice(0,8);
+ for(const id of ids){
+  const channel=await guild.channels.fetch(id).catch(()=>null);
+  if(!channel?.isTextBased?.()||typeof channel.send!=='function'||!channel.permissionsFor?.(me)?.has(need))continue;
+  try{
+   await channel.send({content:'📢 **Nouvelle mise à jour NexGuard !**',embeds:[releaseAnnouncement(version)],allowedMentions:{parse:[]}});
+   cfg.updateAnnouncementsLastVersion=version;cfg.updateAnnouncementsLastChannel=channel.id;save();
+   console.log(`Patch note V${version} publié sur ${guild.name} (#${channel.name})`);return true;
+  }catch(e){console.warn(`Patch note : envoi refusé dans ${guild.id}/${channel.id} : ${e.message}`);}
+ }
+ console.warn(`Patch note V${version} impossible sur ${guild.name} (${guild.id}) : aucun salon où NexGuard peut écrire.`);return false;
 }
 
 export async function announceReleaseToAll(client,version=VERSION){
- for(const guild of client.guilds.cache.values())await announceReleaseToGuild(guild,version);
+ let ok=0,total=0;
+ for(const guild of client.guilds.cache.values()){const s=getGuild(guild.id);if(s.config?.updateAnnouncementsLastVersion===version||s.config?.updateAnnouncementsDisabled)continue;total++;if(await announceReleaseToGuild(guild,version).catch(()=>false))ok++;await new Promise(r=>setTimeout(r,1500));}
+ if(total)console.log(`Patch note V${version} : ${ok}/${total} serveur(s) restant(s) atteint(s).`);
 }
 
 // Publish each upcoming release announcement at most once per guild and version.

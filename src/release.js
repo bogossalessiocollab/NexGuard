@@ -1,7 +1,19 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='23.0.0';
+export const VERSION='24.0.0';
 export const UPCOMING=[];
 export const HISTORY=[
+ {version:'24.0.0',title:'Tickets : la boîte à outils du staff s’agrandit',changes:[
+  '📋 Tickets ouverts : la liste de tous les tickets en cours, triés par priorité, avec qui s’en occupe',
+  '🔖 Étiquettes (bug, paiement, VIP, résolu…) et ⏸️ statut (en attente du membre, d’un tiers…)',
+  '📊 Statistiques du ticket : durée, messages par participant, temps de première réponse',
+  '⏰ Rappels pour le staff directement dans le ticket',
+  '✉️ Message privé au demandeur, avec copie dans les notes internes',
+  '⚖️ Sanction rapide du demandeur en cas d’abus (avertissement ou exclusion, avec numéro de cas)',
+  '🚨 Escalade vers les responsables (rôle réglable avec /ticketpanel escalade)',
+  '🔒 Fermeture avec une raison envoyée au demandeur en MP',
+  '⏱️ Alerte automatique si un ticket attend trop longtemps sans prise en charge (15 min si urgent)',
+  '📈 Temps de première réponse moyen dans /ticketpanel statut et /staffplus stats',
+  '📢 Les patch notes arrivent maintenant sur tous les serveurs, même sans salon d’annonces configuré']},
  {version:'23.0.0',title:'Tickets nouvelle génération',changes:[
   '🛠️ Nouveau bouton « Outils du staff » dans chaque ticket, visible seulement par l’équipe',
   '💬 Réponses rapides : messages préparés envoyés en un clic (personnalisables avec /ticketpanel reponses)',
