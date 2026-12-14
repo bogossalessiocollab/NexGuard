@@ -1,7 +1,17 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='22.0.0';
+export const VERSION='23.0.0';
 export const UPCOMING=[];
 export const HISTORY=[
+ {version:'23.0.0',title:'Tickets nouvelle génération',changes:[
+  '🛠️ Nouveau bouton « Outils du staff » dans chaque ticket, visible seulement par l’équipe',
+  '💬 Réponses rapides : messages préparés envoyés en un clic (personnalisables avec /ticketpanel reponses)',
+  '📝 Notes internes invisibles pour le demandeur, et fiche « Infos du ticket » : historique du membre, sanctions, notes',
+  '➕ Ajouter ou retirer un membre, 🔁 transférer le ticket à un collègue, ↩️ le libérer',
+  '⚡ Changer la priorité, 🏷️ renommer le salon, 🔔 relancer le demandeur',
+  '⏳ Fermeture automatique si le demandeur ne répond pas sous 24 h (annulée dès qu’il répond)',
+  '📄 Transcription à la demande, sans supprimer le ticket',
+  '⭐ Le demandeur note le support de 1 à 5 à la fermeture ; moyenne dans /ticketpanel statut et /staffplus stats',
+  '🎨 Panel personnalisable (titre, texte, couleur) et tickets numérotés (#0001), rangés dans la catégorie de ton choix']},
  {version:'22.0.0',title:'Communauté vivante : jeux, profils et événements',changes:[
   '🎂 /communaute anniversaire : enregistre ta date ; NexGuard souhaite les anniversaires à 9 h dans le salon choisi par le staff',
   '📅 /communaute evenement et agenda : planifie un événement, NexGuard l’annonce automatiquement au début',
