@@ -1,6 +1,19 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
 export const VERSION='24.0.0';
-export const UPCOMING=[];
+export const UPCOMING=[
+ {version:'25.0.0',title:'Tickets+ : formulaires, horaires et rapports',details:[
+  '📝 Questions personnalisées par catégorie à l’ouverture d’un ticket (pseudo en jeu, numéro de commande…)',
+  '🕒 Horaires du support : message automatique quand un ticket est ouvert en dehors des heures de l’équipe',
+  '📈 Rapport hebdomadaire du support envoyé chaque lundi au staff (tickets traités, notes, temps de réponse)',
+  '🚫 Liste noire des tickets pour bloquer les abus, et limite de tickets ouverts par membre',
+ ].join('\n')},
+ {version:'26.0.0',title:'Sécurité+ : anti-nuke et vérification',details:[
+  '🛡️ Anti-nuke : NexGuard bloque un membre qui supprime en masse des salons, des rôles ou banni en masse',
+  '✅ Vérification des nouveaux membres par bouton avant d’accéder au serveur',
+  '💾 Sauvegarde et restauration des rôles et salons du serveur',
+  '🚨 Mode raid automatique quand trop de comptes rejoignent en même temps',
+ ].join('\n')},
+];
 export const HISTORY=[
  {version:'24.0.0',title:'Tickets : la boîte à outils du staff s’agrandit',changes:[
   '📋 Tickets ouverts : la liste de tous les tickets en cours, triés par priorité, avec qui s’en occupe',

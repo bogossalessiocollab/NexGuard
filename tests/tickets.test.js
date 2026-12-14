@@ -16,3 +16,5 @@ test('patch notes : salon configuré, système, puis #annonces/#général, puis 
  assert.deepEqual(rankAnnouncementChannels({updateAnnouncementsChannel:'9'},{systemChannelId:'8'},ch),['9','8','3','2']);
  assert.deepEqual(rankAnnouncementChannels({updateAnnouncementsDisabled:true},{systemChannelId:'8'},ch),[]);});
 test('menu des outils : 25 actions maximum',async()=>{const src=(await import('node:fs')).readFileSync(new URL('../src/ticket-tools.js',import.meta.url),'utf8');const n=(src.slice(src.indexOf('const TOOLS=['),src.indexOf('];',src.indexOf('const TOOLS=['))).match(/\n \['/g)||[]).length;assert.ok(n>=21&&n<=25,String(n));});
+import {UPCOMING,VERSION} from '../src/release.js';
+test('mises à jour à venir : 2 versions futures bien remplies',()=>{assert.equal(UPCOMING.length,2);for(const u of UPCOMING){assert.ok(Number(u.version.split('.')[0])>Number(VERSION.split('.')[0]));assert.ok(u.title&&u.details.length>20&&u.details.length<3500);}});

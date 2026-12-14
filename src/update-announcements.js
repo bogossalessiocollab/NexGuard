@@ -97,15 +97,25 @@ export async function announceReleaseToAll(client,version=VERSION){
 }
 
 // Publish each upcoming release announcement at most once per guild and version.
+// V24.1 : les annonces « à venir » suivent le même chemin que les patch notes (tous les serveurs).
+async function announcementTargets(guild,cfg){
+ const me=await guild.members.fetchMe().catch(()=>null);if(!me)return {me:null,ids:[]};
+ const need=[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks];
+ const all=await guild.channels.fetch().catch(()=>guild.channels.cache);
+ const list=[...(all?.values?.()||[])].filter(Boolean).map(c=>({id:c.id,name:c.name||'',position:c.rawPosition??c.position??0,text:c.type===ChannelType.GuildText||c.type===ChannelType.GuildAnnouncement,canSend:Boolean(c.permissionsFor?.(me)?.has(need))}));
+ return {me,need,ids:rankAnnouncementChannels(cfg,guild,list).slice(0,8)};
+}
 export async function announceUpcomingToGuild(guild){
  const state=getGuild(guild.id), cfg=state.config;
- if(!cfg.updateAnnouncementsChannel || !UPCOMING.length)return 0;
- const channel=await guild.channels.fetch(cfg.updateAnnouncementsChannel).catch(()=>null);
- if(!channel?.isTextBased?.() || typeof channel.send!=='function')return 0;
  cfg.updateAnnouncementsUpcomingSent ??= [];
+ const todo=UPCOMING.filter(u=>!cfg.updateAnnouncementsUpcomingSent.includes(u.version));
+ if(!todo.length||cfg.updateAnnouncementsDisabled)return 0;
+ const {me,need,ids}=await announcementTargets(guild,cfg);if(!me)return 0;
+ let channel=null;
+ for(const id of [cfg.updateAnnouncementsLastChannel,...ids].filter(Boolean)){const c=await guild.channels.fetch(id).catch(()=>null);if(c?.isTextBased?.()&&typeof c.send==='function'&&c.permissionsFor?.(me)?.has(need)){channel=c;break;}}
+ if(!channel){console.warn(`Annonce « à venir » impossible sur ${guild.name} : aucun salon où NexGuard peut écrire.`);return 0;}
  let published=0;
- for(const upcoming of UPCOMING){
-  if(cfg.updateAnnouncementsUpcomingSent.includes(upcoming.version))continue;
+ for(const upcoming of todo){
   const embed=new EmbedBuilder().setColor(0xf1c40f)
    .setTitle(`📅 À venir — NexGuard V${upcoming.version}`)
    .setDescription(`**${upcoming.title}**\n\n${upcoming.details}\n\n⚠️ Cette version n'est **pas encore disponible**.`)
@@ -113,10 +123,12 @@ export async function announceUpcomingToGuild(guild){
   try{
    await channel.send({content:'📢 **Mise à jour à venir !**',embeds:[embed],allowedMentions:{parse:[]}});
    cfg.updateAnnouncementsUpcomingSent.push(upcoming.version);save();published++;
-  }catch(e){console.error(`Annonce future impossible (${guild.id}):`,e.message);}
+  }catch(e){console.error(`Annonce future impossible (${guild.id}):`,e.message);break;}
  }
  return published;
 }
+
 export async function announceUpcomingToAll(client){
- for(const guild of client.guilds.cache.values())await announceUpcomingToGuild(guild);
+ let n=0;for(const guild of client.guilds.cache.values()){const k=await announceUpcomingToGuild(guild).catch(()=>0);if(k){n++;await new Promise(r=>setTimeout(r,1500));}}
+ if(n)console.log(`Annonces « à venir » publiées sur ${n} serveur(s).`);
 }
