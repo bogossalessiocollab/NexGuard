@@ -46,12 +46,15 @@ setInterval(()=>{const now=Date.now();for(const [key,items] of recent)if(!items.
 const reply=async(i,text)=>i.deferred?i.editReply({content:String(text).slice(0,1900),allowedMentions:{parse:[]}}):i.reply({content:String(text).slice(0,1900),flags:64,allowedMentions:{parse:[]}});
 async function log(g,text){const id=getGuild(g.id).config.logs;if(!id)return;const c=await g.channels.fetch(id).catch(()=>null);if(c?.isTextBased?.())await c.send(String(text).slice(0,1900)).catch(()=>{});}
 // Presence rotation: guild.memberCount includes human users AND bots.
+// V23 : statut personnalisé (la bulle sur le profil du bot), avec la version affichée en permanence.
+const V=`V${String(VERSION).split('.')[0]}`;
+const bubble=state=>({name:'Custom Status',state:`${state} • ${V}`.slice(0,128),type:ActivityType.Custom});
 const presenceMessages=[
-  (count,servers)=>({name:`${count.toLocaleString('fr-FR')} utilisateurs`,type:ActivityType.Watching}),
-  (count,servers)=>({name:`la sécurité de ${servers} serveurs 🛡️`,type:ActivityType.Watching}),
-  (count,servers)=>({name:`${servers} serveurs Discord`,type:ActivityType.Watching}),
-  ()=>({name:'les tickets et demandes d’aide 🎫',type:ActivityType.Watching}),
-  ()=>({name:'les jeux et commandes /help 🎮',type:ActivityType.Playing})
+  ()=>bubble('🆕 Nouveautés : /changelog'),
+  (count,servers)=>bubble(`🛡️ Protège ${servers} serveurs`),
+  (count)=>bubble(`👥 ${count.toLocaleString('fr-FR')} utilisateurs`),
+  ()=>bubble('🎫 Tickets avec outils du staff'),
+  ()=>bubble('🎮 /help pour toutes les commandes')
 ];
 let presenceIndex=0;
 // Total de toutes les adhésions aux serveurs : humains + bots, sans dédoublonnage.
