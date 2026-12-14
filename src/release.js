@@ -1,7 +1,18 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='21.0.0';
+export const VERSION='22.0.0';
 export const UPCOMING=[];
 export const HISTORY=[
+ {version:'22.0.0',title:'Communauté vivante : jeux, profils et événements',changes:[
+  '🎂 /communaute anniversaire : enregistre ta date ; NexGuard souhaite les anniversaires à 9 h dans le salon choisi par le staff',
+  '📅 /communaute evenement et agenda : planifie un événement, NexGuard l’annonce automatiquement au début',
+  '⏰ /communaute rappel : rappels de 10 minutes à 365 jours (10m, 2h, 3j…)',
+  '📊 /communaute sondage : jusqu’à 10 choix avec réactions ; suggestion et idee publient avec votes 👍 👎',
+  '🤝 /communaute remerciement : +1 réputation, présentation, top, activité des 7 jours et participation',
+  '🎮 /jeux : vrais quiz, vrai ou faux, énigmes, anagrammes, capitales, calcul mental, duel contre un membre et devine (25 pièces à gagner)',
+  '😂 /fun : blagues, faits étonnants, histoires, poèmes, surnoms et bien plus, avec du vrai contenu',
+  '🪪 /profil carte : carte complète avec niveau, pièces, réputation, messages et succès ; bio et titre modifiables',
+  '🏦 /economie : banque (depot, retrait), cadeau à un membre, missions disponibles, fabrication de couronnes',
+  '📝 Descriptions claires pour toutes les sous-commandes']},
  {version:'21.0.0',title:'La grande mise à jour : sécurité, staff et communauté',changes:[
   '⚖️ /sanction : bannissements temporaires (30m, 12h, 7j…) avec débannissement automatique, casier complet par membre, numéros de cas, annulation et modification',
   '🧾 Chaque ban, kick, timeout et avertissement reçoit maintenant un numéro de cas',
