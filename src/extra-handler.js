@@ -26,7 +26,7 @@ case 'channelinfo':{const c=o.getChannel('salon')||i.channel;return out(i,`${c.n
 case 'avatar':return out(i,(o.getUser('membre')||i.user).displayAvatarURL({size:1024}));
 case 'uptime':return out(i,`En ligne depuis ${Math.floor(process.uptime()/60)} minutes.`);
 case 'botinfo':return out(i,`NexGuard • discord.js • ${client.user.tag} • Gestion, sécurité, support et XP.`);
-case 'say':{if(!await need(P.ManageMessages))return;await i.channel.send({content:o.getString('texte'),allowedMentions:{parse:[]}});return out(i,'Message envoyé.');}
+case 'say':{if(!await need(P.ManageMessages))return;const txt=o.getString('texte');await i.channel.send(txt.length>2000?{embeds:[{description:txt.slice(0,4096),color:0x2f7bff}],allowedMentions:{parse:[]}}:{content:txt,allowedMentions:{parse:[]}});return out(i,'Message envoyé.');}
 case 'poll':{if(!await need(P.ManageGuild))return;const choices=o.getString('choix').split('|').map(x=>x.trim()).filter(Boolean).slice(0,10);if(choices.length<2)return out(i,'Donne au moins deux choix séparés par |.');const emojis=['1️⃣','2️⃣','3️⃣','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣','🔟'];const m=await i.channel.send({content:`📊 **${o.getString('question')}**\n${choices.map((x,k)=>`${emojis[k]} ${x}`).join('\n')}`,allowedMentions:{parse:[]}});for(let k=0;k<choices.length;k++)await m.react(emojis[k]);return out(i,'Sondage publié.');}
 case 'remind':{const minutes=o.getInteger('minutes'),text=o.getString('texte');const due=Date.now()+minutes*60000;(s.reminders??=[]).push({user:i.user.id,channel:i.channelId,text,due});save();return out(i,`Rappel enregistré dans ${minutes} minute(s).`);}
 case 'purgewarnings':{if(!await need(P.ModerateMembers))return;delete s.warnings[memberId];save();return out(i,'Avertissements effacés.');}
