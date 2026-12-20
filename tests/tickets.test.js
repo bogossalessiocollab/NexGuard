@@ -5,7 +5,7 @@ import {ticketV3JSON} from '../src/tickets-v3.js';
 test('numérotation des tickets',()=>{const s={};assert.equal(nextTicketNumber(s),'0001');assert.equal(nextTicketNumber(s),'0002');});
 test('note moyenne',()=>{assert.equal(ratingAverage([5,4,4]),4.3);assert.equal(ratingAverage([]),null);});
 test('réponses rapides valides',()=>{for(const r of DEFAULT_REPLIES)assert.ok(r.length>0&&r.length<=500);});
-test('/ticketpanel : 8 sous-commandes',()=>{assert.deepEqual(ticketV3JSON[0].options.map(o=>o.name),['staff','logs','publier','statut','categorie','personnaliser','escalade','reponses']);});
+test('/ticketpanel : 13 sous-commandes',()=>{assert.deepEqual(ticketV3JSON[0].options.map(o=>o.name),['staff','logs','publier','statut','categorie','personnaliser','escalade','questions','horaires','rapport','listenoire','limite','reponses']);});
 import {sortOpenTickets,minutesBetween,TAGS,STATUSES,SLA_MINUTES} from '../src/ticket-tools.js';
 import {rankAnnouncementChannels} from '../src/update-announcements.js';
 test('tri des tickets ouverts par priorité puis ancienneté',()=>{const r=sortOpenTickets({a:{priority:'faible',created:1,status:'open'},b:{priority:'urgent',created:5,status:'open'},c:{priority:'urgent',created:2,status:'claimed'},d:{priority:'urgent',created:0,status:'closed'}});assert.deepEqual(r.map(x=>x[0]),['c','b','a']);});
@@ -17,4 +17,4 @@ test('patch notes : salon configuré, système, puis #annonces/#général, puis 
  assert.deepEqual(rankAnnouncementChannels({updateAnnouncementsDisabled:true},{systemChannelId:'8'},ch),[]);});
 test('menu des outils : 25 actions maximum',async()=>{const src=(await import('node:fs')).readFileSync(new URL('../src/ticket-tools.js',import.meta.url),'utf8');const n=(src.slice(src.indexOf('const TOOLS=['),src.indexOf('];',src.indexOf('const TOOLS=['))).match(/\n \['/g)||[]).length;assert.ok(n>=21&&n<=25,String(n));});
 import {UPCOMING,VERSION} from '../src/release.js';
-test('mises à jour à venir : 2 versions futures bien remplies',()=>{assert.equal(UPCOMING.length,2);for(const u of UPCOMING){assert.ok(Number(u.version.split('.')[0])>Number(VERSION.split('.')[0]));assert.ok(u.title&&u.details.length>20&&u.details.length<3500);}});
+test('V30 : les annonces à venir V25 et V26 sont livrées (liste vide)',()=>{assert.equal(UPCOMING.length,0);assert.equal(VERSION,'30.0.0');});

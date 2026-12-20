@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-const mods={commands:'commandJSON',v21:'v21JSON','staff-plus':'staffPlusJSON','staff-suite':'staffJSON','tickets-v3':'ticketV3JSON',v4:'v4JSON',release:'releaseJSON','update-announcements':'updateAnnouncementJSON',automod:'automodJSON',administration:'administrationJSON',v9:'v9JSON','server-generator':'serverGeneratorJSON','reaction-roles':'reactionRolesJSON',v10:'v10JSON',bump:'bumpJSON',health:'healthJSON','control-center':'controlJSON',onboarding:'onboardingJSON',extra:'extraJSON'};
+const mods={commands:'commandJSON',v21:'v21JSON','security-v30':'securityJSON','staff-plus':'staffPlusJSON','staff-suite':'staffJSON','tickets-v3':'ticketV3JSON',v4:'v4JSON',release:'releaseJSON','update-announcements':'updateAnnouncementJSON',automod:'automodJSON',administration:'administrationJSON',v9:'v9JSON','server-generator':'serverGeneratorJSON','reaction-roles':'reactionRolesJSON',v10:'v10JSON',bump:'bumpJSON',health:'healthJSON','control-center':'controlJSON',onboarding:'onboardingJSON',extra:'extraJSON'};
 async function all(){const out=[];for(const [f,e] of Object.entries(mods)){const m=await import(`../src/${f}.js`);out.push(...m[e]);}return out;}
 test('au plus 100 commandes principales, toutes publiées',async()=>{assert.ok((await all()).length<=100);});
 test('aucun nom de commande dupliqué',async()=>{const n=(await all()).map(c=>c.name);assert.deepEqual(n.filter((x,i)=>n.indexOf(x)!==i),[]);});

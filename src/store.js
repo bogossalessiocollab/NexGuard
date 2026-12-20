@@ -19,6 +19,8 @@ function flush(){if(pending){clearTimeout(pending);pending=null;}fs.mkdirSync('d
   catch(e){console.error('État existant illisible : écriture interrompue.',e.message);throw e;}
  }
  fs.renameSync(temp,file);}
+/** Écrit l'état immédiatement (avant un redémarrage volontaire). */
+export function saveNow(){flush();}
 export function save(){if(!pending){pending=setTimeout(()=>{try{flush();}catch(e){console.error('Sauvegarde échouée:',e);}},500);pending.unref?.();}}
 process.once('beforeExit',flush);
 process.once('SIGINT',()=>{flush();process.exit(0);});

@@ -1,20 +1,20 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='24.0.0';
-export const UPCOMING=[
- {version:'25.0.0',title:'Tickets+ : formulaires, horaires et rapports',details:[
-  '📝 Questions personnalisées par catégorie à l’ouverture d’un ticket (pseudo en jeu, numéro de commande…)',
-  '🕒 Horaires du support : message automatique quand un ticket est ouvert en dehors des heures de l’équipe',
-  '📈 Rapport hebdomadaire du support envoyé chaque lundi au staff (tickets traités, notes, temps de réponse)',
-  '🚫 Liste noire des tickets pour bloquer les abus, et limite de tickets ouverts par membre',
- ].join('\n')},
- {version:'26.0.0',title:'Sécurité+ : anti-nuke et vérification',details:[
-  '🛡️ Anti-nuke : NexGuard bloque un membre qui supprime en masse des salons, des rôles ou banni en masse',
-  '✅ Vérification des nouveaux membres par bouton avant d’accéder au serveur',
-  '💾 Sauvegarde et restauration des rôles et salons du serveur',
-  '🚨 Mode raid automatique quand trop de comptes rejoignent en même temps',
- ].join('\n')},
-];
+export const VERSION='30.0.0';
+export const UPCOMING=[];
 export const HISTORY=[
+ {version:'30.0.0',title:'La plus grosse mise à jour : V25 + V26 + nouveaux outils du staff',changes:[
+  '🛠️ Outils du staff rangés en 4 catégories (Communication, Gestion, Membre, Clôture) : 34 actions dans chaque ticket',
+  '💬 42 réponses rapides en 6 thèmes, texte complet visible avant l’envoi, modifiables en un clic, avec {membre} {staff} {serveur} {ticket}',
+  '⭐ Réponses personnelles pour chaque membre du staff, et 🗣️ faire parler NexGuard dans le ticket (message ou encadré, modifiable)',
+  '🔒 Verrouiller le demandeur, 📌 épingler, 📎 demander une capture, 🆘 appeler un collègue, ⏩ déplacer, 🗂️ historique du membre, 🧹 nettoyer, 🕵️ mode discret',
+  '📝 Questions personnalisées à l’ouverture selon la catégorie (/ticketpanel questions)',
+  '🕒 Horaires du support avec message automatique en dehors des heures (/ticketpanel horaires)',
+  '📈 Rapport du support chaque lundi dans les journaux (/ticketpanel rapport)',
+  '🚫 Liste noire des tickets et limite de tickets ouverts par membre',
+  '🛡️ Anti-nuke : suppressions ou bannissements en masse bloqués automatiquement (/protection antinuke)',
+  '🚨 Mode raid automatique : le serveur se verrouille 15 minutes en cas d’arrivées massives (/protection raidauto)',
+  '✅ Vérification des nouveaux membres par bouton (/verification) et 💾 sauvegarde et restauration des rôles et salons (/structure)',
+  '🔄 NexGuard se met maintenant à jour tout seul : plus de coupure longue lors des nouvelles versions']},
  {version:'24.0.0',title:'Tickets : la boîte à outils du staff s’agrandit',changes:[
   '📋 Tickets ouverts : la liste de tous les tickets en cours, triés par priorité, avec qui s’en occupe',
   '🔖 Étiquettes (bug, paiement, VIP, résolu…) et ⏸️ statut (en attente du membre, d’un tiers…)',

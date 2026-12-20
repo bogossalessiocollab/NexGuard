@@ -2,6 +2,8 @@
 import {PermissionFlagsBits as P,ActionRowBuilder,ButtonBuilder,ButtonStyle,StringSelectMenuBuilder,UserSelectMenuBuilder,ModalBuilder,TextInputBuilder,TextInputStyle,EmbedBuilder,MessageFlags} from 'discord.js';
 import {getGuild,save} from './store.js';
 import {archiveTicket,bumpStaffStat,addCase,parseDuree,dureeTexte} from './v21.js';
+import {handleStaffV30,isV30Id,announce,archiveHistory} from './ticket-staff-v30.js';
+export {archiveHistory};
 
 const E={flags:MessageFlags.Ephemeral};
 const ts=(t,f='f')=>`<t:${Math.floor(t/1000)}:${f}>`;
@@ -56,8 +58,9 @@ export function isStaff(i,s){return i.user.id===i.guild.ownerId||i.memberPermiss
 export async function handleTicketTools(i,s,t,client){
  const id=i.customId;
  if(id.startsWith('ng:rate:'))return rate(i,s,id);
- if(!['ng:tools','ng:tool','ng:adduser','ng:remuser','ng:transfer','ng:prio','ng:quick','ng:notesubmit','ng:renamesubmit','ng:tags','ng:status','ng:remindsubmit','ng:dmsubmit','ng:sanction','ng:closesubmit'].includes(id))return false;
+ if(!isV30Id(id)&&!['ng:adduser','ng:remuser','ng:transfer','ng:prio','ng:quick','ng:notesubmit','ng:renamesubmit','ng:tags','ng:status','ng:remindsubmit','ng:dmsubmit','ng:sanction','ng:closesubmit'].includes(id))return false;
  if(!isStaff(i,s)){await i.reply({content:'Réservé au staff.',...E});return true;}
+ if(await handleStaffV30(i,s,t))return true;
  if(id==='ng:tools'){
   const menu=new StringSelectMenuBuilder().setCustomId('ng:tool').setPlaceholder('Choisis une action').addOptions(TOOLS.map(([value,label,description])=>({label:label.substring(label.indexOf(' ')+1),value,description,emoji:label.split(' ')[0]})));
   await i.reply({content:'🛠️ **Outils du staff** — seul toi vois ce menu.',components:[row(menu)],...E});return true;
@@ -82,7 +85,7 @@ export async function handleTicketTools(i,s,t,client){
   if(a==='sanction'){if(!i.memberPermissions?.has(P.ModerateMembers)){await i.update({content:'Il faut la permission Modérer les membres.',components:[]});return true;}const menu=new StringSelectMenuBuilder().setCustomId('ng:sanction').setPlaceholder('Sanction').addOptions([{label:'Avertissement',value:'warn',emoji:'⚠️'},{label:'Exclusion 10 minutes',value:'10',emoji:'⏱️'},{label:'Exclusion 1 heure',value:'60',emoji:'⏱️'},{label:'Exclusion 24 heures',value:'1440',emoji:'⏱️'}]);await i.update({content:`⚖️ Sanction pour <@${t.owner}> (motif : abus dans le ticket) :`,components:[row(menu)]});return true;}
   if(a==='stats')return ticketStats(i,s,t);
   if(a==='escalate'){const role=s.config.ticketEscalationRole;if(role)await i.channel.permissionOverwrites.edit(role,{ViewChannel:true,SendMessages:true,ReadMessageHistory:true}).catch(()=>{});t.priority='urgent';t.escalated={by:i.user.id,at:Date.now()};save();await i.update({content:'🚨 Escalade envoyée.',components:[]});await i.channel.send({content:`🚨 **Escalade** demandée par <@${i.user.id}> ${role?`— <@&${role}>`:'— les responsables sont appelés'}. Priorité passée en 🔴 urgent.`,allowedMentions:{roles:role?[role]:[]}});await logTicket(i.guild,s,`🚨 Escalade du ticket ${i.channel.name} par ${i.user.tag}`);return true;}
-  if(a==='unclaim'){if(t.claimedBy!==i.user.id&&!i.memberPermissions?.has(P.ManageGuild)){await i.update({content:`Ce ticket est en charge de ${t.claimedBy?`<@${t.claimedBy}>`:'personne'}.`,components:[]});return true;}t.claimedBy=null;t.status='open';save();await i.update({content:'↩️ Ticket libéré.',components:[]});await i.channel.send({content:`↩️ <@${i.user.id}> a libéré ce ticket : un autre membre du staff peut le prendre en charge.`,allowedMentions:{parse:[]}});return true;}
+  if(a==='unclaim'){if(t.claimedBy!==i.user.id&&!i.memberPermissions?.has(P.ManageGuild)){await i.update({content:`Ce ticket est en charge de ${t.claimedBy?`<@${t.claimedBy}>`:'personne'}.`,components:[]});return true;}t.claimedBy=null;t.status='open';save();await i.update({content:'↩️ Ticket libéré.',components:[]});await announce(i.channel,t,`↩️ <@${i.user.id}> a libéré ce ticket : un autre membre du staff peut le prendre en charge.`);return true;}
   return false;
  }
  if(id==='ng:tags'){t.tags=i.values.filter(v=>TAGS[v]);save();await i.update({content:`🔖 Étiquettes : ${t.tags.map(k=>TAGS[k]).join(', ')||'aucune'}.`,components:[]});return true;}
@@ -101,11 +104,11 @@ export async function handleTicketTools(i,s,t,client){
  if(id==='ng:quick'){const list=(s.config.ticketReplies?.length?s.config.ticketReplies:DEFAULT_REPLIES);const text=list[Number(i.values[0])];if(!text){await i.update({content:'Réponse introuvable.',components:[]});return true;}await i.update({content:'💬 Envoyé.',components:[]});await i.channel.send({embeds:[new EmbedBuilder().setColor(0x2f7bff).setAuthor({name:`${i.member?.displayName||i.user.username} • Équipe`,iconURL:i.user.displayAvatarURL()}).setDescription(text)]});return true;}
  if(id==='ng:notesubmit'){(t.notes??=[]).push({by:i.user.id,text:i.fields.getTextInputValue('text'),at:Date.now()});if(t.notes.length>30)t.notes.shift();save();await i.reply({content:'📝 Note interne enregistrée (visible dans « Infos du ticket »).',...E});return true;}
  if(id==='ng:renamesubmit'){const name=i.fields.getTextInputValue('name').toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9\-àâäéèêëïîôöùûüç]/g,'').slice(0,90)||'ticket';await i.channel.setName(name,'Renommé par le staff').catch(()=>{});await i.reply({content:`🏷️ Salon renommé : **${name}**.`,...E});return true;}
- if(id==='ng:prio'){const p=i.values[0];if(!PRIORITIES[p])return true;t.priority=p;save();await i.update({content:'⚡ Priorité modifiée.',components:[]});await i.channel.send({content:`⚡ Priorité du ticket : **${PRIORITIES[p]}** (par <@${i.user.id}>)`,allowedMentions:{parse:[]}});return true;}
+ if(id==='ng:prio'){const p=i.values[0];if(!PRIORITIES[p])return true;t.priority=p;save();await i.update({content:'⚡ Priorité modifiée.',components:[]});await announce(i.channel,t,`⚡ Priorité du ticket : **${PRIORITIES[p]}** (par <@${i.user.id}>)`);return true;}
  const uid=i.values?.[0];if(!uid)return true;
- if(id==='ng:adduser'){await i.channel.permissionOverwrites.edit(uid,{ViewChannel:true,SendMessages:true,ReadMessageHistory:true,AttachFiles:true});(t.members??=[]).includes(uid)||t.members.push(uid);save();await i.update({content:'➕ Membre ajouté.',components:[]});await i.channel.send({content:`➕ <@${uid}> a été ajouté au ticket par <@${i.user.id}>.`,allowedMentions:{users:[uid]}});return true;}
- if(id==='ng:remuser'){if(uid===t.owner){await i.update({content:'Impossible de retirer le demandeur. Ferme plutôt le ticket.',components:[]});return true;}await i.channel.permissionOverwrites.delete(uid).catch(()=>{});t.members=(t.members||[]).filter(x=>x!==uid);save();await i.update({content:'➖ Membre retiré.',components:[]});await i.channel.send({content:`➖ <@${uid}> a été retiré du ticket.`,allowedMentions:{parse:[]}});return true;}
- if(id==='ng:transfer'){const m=await i.guild.members.fetch(uid).catch(()=>null);const ok=m&&(m.permissions.has(P.ManageChannels)||(s.config.staffRole&&m.roles.cache.has(s.config.staffRole))||m.id===i.guild.ownerId);if(!ok||m.user.bot){await i.update({content:'Choisis un membre du staff.',components:[]});return true;}t.claimedBy=uid;t.status='claimed';save();bumpStaffStat(i.guildId,uid,'claimed');await i.update({content:'🔁 Ticket transféré.',components:[]});await i.channel.send({content:`🔁 Ticket transféré par <@${i.user.id}> à <@${uid}>.`,allowedMentions:{users:[uid]}});return true;}
+ if(id==='ng:adduser'){await i.channel.permissionOverwrites.edit(uid,{ViewChannel:true,SendMessages:true,ReadMessageHistory:true,AttachFiles:true});(t.members??=[]).includes(uid)||t.members.push(uid);save();await i.update({content:'➕ Membre ajouté.',components:[]});await announce(i.channel,t,{content:`➕ <@${uid}> a été ajouté au ticket par <@${i.user.id}>.`,allowedMentions:{users:[uid]}});return true;}
+ if(id==='ng:remuser'){if(uid===t.owner){await i.update({content:'Impossible de retirer le demandeur. Ferme plutôt le ticket.',components:[]});return true;}await i.channel.permissionOverwrites.delete(uid).catch(()=>{});t.members=(t.members||[]).filter(x=>x!==uid);save();await i.update({content:'➖ Membre retiré.',components:[]});await announce(i.channel,t,`➖ <@${uid}> a été retiré du ticket.`);return true;}
+ if(id==='ng:transfer'){const m=await i.guild.members.fetch(uid).catch(()=>null);const ok=m&&(m.permissions.has(P.ManageChannels)||(s.config.staffRole&&m.roles.cache.has(s.config.staffRole))||m.id===i.guild.ownerId);if(!ok||m.user.bot){await i.update({content:'Choisis un membre du staff.',components:[]});return true;}t.claimedBy=uid;t.status='claimed';save();bumpStaffStat(i.guildId,uid,'claimed');await i.update({content:'🔁 Ticket transféré.',components:[]});await announce(i.channel,t,{content:`🔁 Ticket transféré par <@${i.user.id}> à <@${uid}>.`,allowedMentions:{users:[uid]}});return true;}
  return false;
 }
 
@@ -138,7 +141,7 @@ async function rate(i,s,id){
  if(!t||t.owner!==i.user.id){await i.reply({content:'Seul le demandeur peut noter ce ticket.',...E});return true;}
  if(t.rating){await i.reply({content:'Merci, tu as déjà noté ce ticket.',...E});return true;}
  if(!(note>=1&&note<=5))return true;
- t.rating=note;s.ticketRatings??=[];s.ticketRatings.push(note);if(s.ticketRatings.length>500)s.ticketRatings.shift();
+ t.rating=note;s.ticketRatings??=[];s.ticketRatings.push(note);(s.ticketRatingLog??=[]).push({n:note,at:Date.now()});if(s.ticketRatingLog.length>1000)s.ticketRatingLog.shift();if(s.ticketRatings.length>500)s.ticketRatings.shift();
  const who=t.claimedBy||t.closedBy;if(who&&who!==t.owner){s.staffStats??={};const st=s.staffStats[who]??={};(st.ratings??=[]).push(note);if(st.ratings.length>200)st.ratings.shift();}
  save();await i.update({content:`Merci pour ta note : ${'⭐'.repeat(note)}`,components:[]});
  const lid=s.config.ticketLogs||s.config.logs;if(lid){const c=await i.guild.channels.fetch(lid).catch(()=>null);await c?.send?.({content:`⭐ Ticket noté ${note}/5 par <@${t.owner}>${who?` (traité par <@${who}>)`:''}.`,allowedMentions:{parse:[]}}).catch(()=>{});}

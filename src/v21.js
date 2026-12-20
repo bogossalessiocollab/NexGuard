@@ -88,6 +88,8 @@ export const v21JSON=[
   .addSubcommand(s=>s.setName('invitations').setDescription('Supprimer les invitations Discord des non-staff').addBooleanOption(o=>o.setName('actif').setDescription('Activer ?').setRequired(true)))
   .addSubcommand(s=>s.setName('mentions').setDescription('Bloquer les mentions de masse').addIntegerOption(o=>o.setName('maximum').setDescription('Mentions max par message (0 = désactivé)').setRequired(true).setMinValue(0).setMaxValue(50)))
   .addSubcommand(s=>s.setName('verrouillage').setDescription('Verrouiller ou rouvrir tous les salons texte (raid)').addBooleanOption(o=>o.setName('actif').setDescription('true = verrouiller, false = rouvrir').setRequired(true)))
+  .addSubcommand(s=>s.setName('antinuke').setDescription('Bloquer un membre qui supprime ou bannit en masse').addBooleanOption(o=>o.setName('actif').setDescription('Activer ?').setRequired(true)).addIntegerOption(o=>o.setName('seuil').setDescription('Actions destructrices en 60 s avant blocage (défaut 3)').setMinValue(2).setMaxValue(20)).addUserOption(o=>o.setName('exempter').setDescription('Ajouter ou retirer un membre de confiance')))
+  .addSubcommand(s=>s.setName('raidauto').setDescription('Verrouiller automatiquement le serveur pendant un raid').addBooleanOption(o=>o.setName('actif').setDescription('Activer ?').setRequired(true)).addIntegerOption(o=>o.setName('arrivees').setDescription('Arrivées qui déclenchent le mode raid (défaut 8)').setMinValue(3).setMaxValue(50)).addIntegerOption(o=>o.setName('secondes').setDescription('Fenêtre de temps en secondes (défaut 15)').setMinValue(5).setMaxValue(120)))
   .addSubcommand(s=>s.setName('statut').setDescription('Voir les protections actives'))
   .toJSON(),
  new SlashCommandBuilder().setName('boutique').setDescription('Boutique de rôles payés en pièces NexGuard')
@@ -169,33 +171,48 @@ export async function scanTempbans(client){
  }
 }
 
+
+/** Verrouille tous les salons texte (sauvegarde l'état précédent pour le restaurer). */
+export async function lockGuild(guild,why){
+ const p=getGuild(guild.id).protection??={};if(p.locked?.length)return {n:0,failed:0,already:true};
+ const everyone=guild.roles.everyone;let n=0,failed=0;p.locked=[];
+ for(const c of guild.channels.cache.values()){
+  if(c.type!==ChannelType.GuildText&&c.type!==ChannelType.GuildAnnouncement)continue;
+  const ow=c.permissionOverwrites.cache.get(everyone.id);const prev=ow?.allow.has(P.SendMessages)?true:ow?.deny.has(P.SendMessages)?false:null;
+  if(prev===false)continue;
+  try{await c.permissionOverwrites.edit(everyone,{SendMessages:false},{reason:`Verrouillage NexGuard ${why}`});p.locked.push({id:c.id,prev});n++;}catch{failed++;}
+  if(n>=200)break;
+ }
+ save();await modLog(guild,`🔒 Verrouillage du serveur ${why} : ${n} salon(s).`);return {n,failed};
+}
+export async function unlockGuild(guild,why){
+ const p=getGuild(guild.id).protection??={};const everyone=guild.roles.everyone;let n=0,failed=0;
+ for(const l of p.locked||[]){const c=await guild.channels.fetch(l.id).catch(()=>null);if(!c)continue;try{await c.permissionOverwrites.edit(everyone,{SendMessages:l.prev},{reason:`Fin du verrouillage ${why}`});n++;}catch{failed++;}}
+ p.locked=[];delete p.raidAutoUntil;save();await modLog(guild,`🔓 Fin du verrouillage ${why} : ${n} salon(s).`);return {n,failed};
+}
+
 async function protection(i,g,o,sub){
  if(!i.memberPermissions?.has(P.ManageGuild))return reply(i,'Permission Gérer le serveur requise.');
  const p=g.protection??={};
  if(sub==='comptesrecents'){p.minAccountDays=o.getInteger('jours');p.newAccountAction=o.getString('action')||p.newAccountAction||'alerte';save();return reply(i,p.minAccountDays?`✅ Comptes de moins de ${p.minAccountDays} jour(s) : action « ${p.newAccountAction} ».`:'✅ Filtre des comptes récents désactivé.');}
  if(sub==='invitations'){p.blockInvites=o.getBoolean('actif');save();return reply(i,`✅ Blocage des invitations ${p.blockInvites?'activé':'désactivé'} (le staff reste autorisé).`);}
  if(sub==='mentions'){p.maxMentions=o.getInteger('maximum');save();return reply(i,p.maxMentions?`✅ Au-delà de ${p.maxMentions} mentions, le message est supprimé et l’auteur exclu 10 minutes.`:'✅ Limite de mentions désactivée.');}
+ if(sub==='antinuke'){const a=p.antinuke??={whitelist:[]};a.whitelist??=[];a.on=o.getBoolean('actif');const n=o.getInteger('seuil');if(n)a.threshold=n;const u=o.getUser('exempter');let extra='';
+  if(u){if(a.whitelist.includes(u.id)){a.whitelist=a.whitelist.filter(x=>x!==u.id);extra=`\n${u} n’est plus exempté.`;}else{a.whitelist.push(u.id);extra=`\n${u} est maintenant exempté.`;}}
+  save();const audit=i.appPermissions?.has(P.ViewAuditLog);return reply(i,`🛡️ Anti-nuke ${a.on?'activé':'désactivé'} : au-delà de ${a.threshold||3} suppressions de salons ou de rôles, bannissements ou expulsions en 60 secondes, NexGuard retire les rôles dangereux du responsable et l’exclut 1 h.${extra}${a.on&&!audit?'\n⚠️ Donne à NexGuard la permission **Voir les logs du serveur**, sinon l’anti-nuke ne peut rien voir.':''}\nLe propriétaire du serveur et NexGuard ne sont jamais bloqués.`);}
+ if(sub==='raidauto'){const r=p.raidAuto??={};r.on=o.getBoolean('actif');r.joins=o.getInteger('arrivees')||r.joins||8;r.seconds=o.getInteger('secondes')||r.seconds||15;save();return reply(i,r.on?`🚨 Mode raid automatique activé : si ${r.joins} comptes rejoignent en ${r.seconds} secondes, NexGuard verrouille le serveur pendant 15 minutes et prévient le staff.`:'🚨 Mode raid automatique désactivé.');}
  if(sub==='verrouillage'){
   if(!i.appPermissions?.has(P.ManageChannels)||!i.appPermissions?.has(P.ManageRoles))return reply(i,'NexGuard a besoin des permissions Gérer les salons et Gérer les rôles.');
-  await i.deferReply(E);const everyone=i.guild.roles.everyone;let n=0,failed=0;
+  await i.deferReply(E);
   if(o.getBoolean('actif')){
    if(p.locked?.length)return reply(i,'Le serveur est déjà verrouillé. Utilise `/protection verrouillage actif:false` pour rouvrir.');
-   p.locked=[];
-   for(const c of i.guild.channels.cache.values()){
-    if(c.type!==ChannelType.GuildText&&c.type!==ChannelType.GuildAnnouncement)continue;
-    const ow=c.permissionOverwrites.cache.get(everyone.id);const prev=ow?.allow.has(P.SendMessages)?true:ow?.deny.has(P.SendMessages)?false:null;
-    if(prev===false)continue;
-    try{await c.permissionOverwrites.edit(everyone,{SendMessages:false},{reason:`Verrouillage NexGuard par ${i.user.tag}`});p.locked.push({id:c.id,prev});n++;}catch{failed++;}
-    if(n>=200)break;
-   }
-   save();await modLog(i.guild,`🔒 Verrouillage du serveur par ${i.user.tag} : ${n} salon(s).`);
+   const {n,failed}=await lockGuild(i.guild,`par ${i.user.tag}`);
    return reply(i,`🔒 ${n} salon(s) verrouillé(s)${failed?`, ${failed} impossible(s)`:''}. Rouvre avec \`/protection verrouillage actif:false\`.`);
   }
-  for(const l of p.locked||[]){const c=await i.guild.channels.fetch(l.id).catch(()=>null);if(!c)continue;try{await c.permissionOverwrites.edit(everyone,{SendMessages:l.prev},{reason:`Fin du verrouillage par ${i.user.tag}`});n++;}catch{failed++;}}
-  p.locked=[];save();await modLog(i.guild,`🔓 Fin du verrouillage par ${i.user.tag} : ${n} salon(s).`);
+  const {n,failed}=await unlockGuild(i.guild,`par ${i.user.tag}`);
   return reply(i,`🔓 ${n} salon(s) rouvert(s)${failed?`, ${failed} impossible(s)`:''}.`);
  }
- return reply(i,`🛡️ **Protection**\nComptes récents : ${p.minAccountDays?`< ${p.minAccountDays} j → ${p.newAccountAction}`:'désactivé'}\nInvitations : ${p.blockInvites?'bloquées':'autorisées'}\nMentions max : ${p.maxMentions||'illimité'}\nVerrouillage : ${p.locked?.length?`actif (${p.locked.length} salons)`:'non'}`);
+ return reply(i,`🛡️ **Protection**\nComptes récents : ${p.minAccountDays?`< ${p.minAccountDays} j → ${p.newAccountAction}`:'désactivé'}\nInvitations : ${p.blockInvites?'bloquées':'autorisées'}\nMentions max : ${p.maxMentions||'illimité'}\nVerrouillage : ${p.locked?.length?`actif (${p.locked.length} salons)${p.raidAutoUntil?` — mode raid jusqu’à ${ts(p.raidAutoUntil)}`:''}`:'non'}\nAnti-nuke : ${p.antinuke?.on?`activé (seuil ${p.antinuke.threshold||3}, ${p.antinuke.whitelist?.length||0} exempté(s))`:'désactivé'}\nMode raid automatique : ${p.raidAuto?.on?`${p.raidAuto.joins} arrivées en ${p.raidAuto.seconds} s`:'désactivé'}`);
 }
 
 /** Protections sur les messages. Retourne true si le message a été supprimé. */
