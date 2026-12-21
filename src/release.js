@@ -1,5 +1,5 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='33.6.0';
+export const VERSION='33.7.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
@@ -45,6 +45,11 @@ export const UPCOMING=[
  ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'33.7.0',title:'Organisation des rôles en un clic',changes:[
+  '🧩 Nouveau dans /config panneau : « Organiser les rôles »',
+  '👑 Rangement automatique : Fondateurs → Gérants → Développeurs → Spécialités (builder, design, son, scénario, tests…)',
+  '👥 Les rôles de l’équipe sont affichés séparément dans la liste des membres',
+  '👀 Aperçu avant de valider, et sauvegarde automatique avant chaque changement']},
  {version:'33.6.0',title:'Programme partenaire : outils de collaboration',changes:[
   '🚫 Bannissements partagés entre serveurs partenaires : alerte avec bouton « Bannir aussi ici » ou bannissement automatique',
   '⚠️ Alerte quand une personne bannie chez un partenaire rejoint le serveur',

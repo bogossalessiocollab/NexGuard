@@ -29,7 +29,7 @@ test('V32 : désactivé par défaut, sanction au palier exact, staff épargné',
 test('V32.0.1 : aucun identifiant de bouton en double dans le panneau',async()=>{
  const {view}=await import('../src/server-settings.js');
  const s={config:{},protection:{},ticketFaq:[{id:'a',keys:['x'],title:'T'}]};
- for(const p of ['accueil','bienvenue','moderation','sanctions','tickets','tickets2','economie','compteurs']){
+ for(const p of ['accueil','bienvenue','moderation','sanctions','tickets','tickets2','economie','compteurs','roles']){
   const ids=view(null,s,p).components.flatMap(r=>(r.toJSON?r.toJSON():r).components||[]).map(c=>c.customId||c.custom_id).filter(Boolean);
   assert.deepEqual(ids.filter((x,k)=>ids.indexOf(x)!==k),[],p);
  }

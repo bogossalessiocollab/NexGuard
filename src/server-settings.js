@@ -6,6 +6,7 @@ import {ActionRowBuilder,ButtonBuilder,ButtonStyle,ChannelSelectMenuBuilder,Role
 import {getGuild,save} from './store.js';
 import {addFaq,removeFaq,FAQ_MAX} from './tickets-faq.js';
 import {isExclusive,limitFor,roleOf} from './exclusive.js';
+import {planFromGuild,planText,applyRoles} from './roles-organizer.js';
 import {COUNTERS,activeCounters,createCounter,removeCounter,updateCounters} from './counters.js';
 import {settings as sanctionSettings,stepText,stepInput,buildSteps,DEFAULT_STEPS} from './auto-sanctions.js';
 import {StringSelectMenuBuilder} from 'discord.js';
@@ -125,7 +126,7 @@ const warn=ok=>ok?'':' ⚠️';
 function nav(page){
  if(page==='tickets2')page='tickets';
  if(page==='sanctions')page='moderation';
- if(page==='compteurs')page='accueil';
+ if(page==='compteurs'||page==='roles')page='accueil';
  return new ActionRowBuilder().addComponents(Object.entries(PAGES).map(([k,v])=>
   new ButtonBuilder().setCustomId(`ngcfg:page:${k}`).setEmoji(v.emoji).setLabel(k==='accueil'?'Accueil':v.label.split(' ')[0]).setStyle(k===page?ButtonStyle.Primary:ButtonStyle.Secondary).setDisabled(k===page)));
 }
@@ -198,6 +199,17 @@ export function view(guild,s,page='accueil',notice=''){
     tg(s,'weekly'),
     new ButtonBuilder().setCustomId('ngcfg:page:tickets2').setEmoji('➕').setLabel('Plus d’options').setStyle(ButtonStyle.Primary)));
  }
+ else if(page==='roles'){
+  let plan=null;try{plan=guild?.roles?.cache?planFromGuild(guild):null;}catch{}
+  e.setTitle('🧩 Organiser les rôles de l’équipe').setDescription([
+   'NexGuard range les rôles dans un ordre logique : **Fondateurs → Gérants → Développeurs → Spécialités** (builder, design, son, scénario, tests…), et les **affiche séparément** dans la liste des membres.',
+   'Les autres rôles gardent leur ordre, en dessous. Une **sauvegarde** est faite avant (restauration avec `/structure`).','',
+   plan?planText(plan):'Aperçu indisponible.',
+   has(guild,P.ManageRoles)?'':'\n⚠️ NexGuard a besoin de la permission **Gérer les rôles**, et son rôle doit être tout en haut.'].join('\n').slice(0,4000));
+  rows.push(new ActionRowBuilder().addComponents(
+   new ButtonBuilder().setCustomId('ngcfg:rolesapply').setEmoji('✅').setLabel('Organiser maintenant').setStyle(ButtonStyle.Success).setDisabled(!plan||(!plan.moves.length&&!plan.hoist.length)),
+   new ButtonBuilder().setCustomId('ngcfg:page:roles').setEmoji('🔄').setLabel('Actualiser l’aperçu').setStyle(ButtonStyle.Secondary)));
+ }
  else if(page==='compteurs'){
   const cs=s.config.counters||{};
   e.setTitle('📊 Salons compteurs').setDescription([
@@ -256,7 +268,8 @@ export function view(guild,s,page='accueil',notice=''){
     {name:'🪙 Économie & jeux',value:`Modules : ${count(['economie','casino','jeux','fun','niveaux'])}`,inline:true});
   rows.push(new ActionRowBuilder().addComponents(['bienvenue','moderation','tickets','economie'].map(k=>
    new ButtonBuilder().setCustomId(`ngcfg:page:${k}`).setEmoji(PAGES[k].emoji).setLabel(PAGES[k].label).setStyle(ButtonStyle.Primary))),
-   new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ngcfg:page:compteurs').setEmoji('📊').setLabel(`Salons compteurs (${activeCounters(s).length})`).setStyle(ButtonStyle.Secondary)));
+   new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ngcfg:page:compteurs').setEmoji('📊').setLabel(`Salons compteurs (${activeCounters(s).length})`).setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId('ngcfg:page:roles').setEmoji('🧩').setLabel('Organiser les rôles').setStyle(ButtonStyle.Secondary)));
   return {content:notice||null,embeds:[e],components:rows};
  }
  rows.push(nav(page));
@@ -356,6 +369,13 @@ export async function handleServerSettings(i){
   const r=on?await removeCounter(i.guild,s,a).catch(e=>({ok:false,error:e.message})):await createCounter(i.guild,s,a).catch(e=>({ok:false,error:e.message}));
   if(r.ok)await logChange(i.guild,s,i.user,`compteur ${COUNTERS[a].label} ${on?'retiré':'ajouté'}`);
   await i.editReply(view(i.guild,s,'compteurs',r.ok?(on?`🗑️ Compteur ${COUNTERS[a].label} retiré.`:`✅ Compteur ${COUNTERS[a].label} ajouté : <#${r.channel}>.`):`⛔ ${String(r.error).slice(0,300)}`));return true;
+ }
+ if(kind==='rolesapply'){
+  await i.deferUpdate();
+  const r=await applyRoles(i.guild,s).catch(e=>({ok:false,error:e.message}));
+  if(r.ok&&(r.moved||r.hoisted))await logChange(i.guild,s,i.user,`rôles organisés (${r.moved} déplacé(s), ${r.hoisted} affiché(s) séparément)`);
+  const msg=r.error?`⛔ ${r.error}`:`✅ Rôles organisés : ${r.moved} déplacé(s), ${r.hoisted} affiché(s) séparément.${r.errors?.length?`\n⚠️ ${r.errors.slice(0,3).join(' ; ').slice(0,500)}`:''}`;
+  await i.editReply(view(i.guild,s,'roles',msg));return true;
  }
  if(kind==='counterrefresh'){
   await i.deferUpdate();const n=await updateCounters(i.guild,{force:true}).catch(()=>0);
