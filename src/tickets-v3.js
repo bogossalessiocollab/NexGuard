@@ -2,6 +2,7 @@ import {SlashCommandBuilder,PermissionFlagsBits,ChannelType,ActionRowBuilder,But
 import {getGuild,save} from './store.js';
 import {archiveTicket,bumpStaffStat} from './v21.js';
 import {suggestFaq,queuePosition} from './tickets-faq.js';
+import {limitFor} from './exclusive.js';
 import {parseDays,isSupportOpen,hoursText,computeReport,reportEmbed} from './tickets-plus.js';
 import {handleTicketTools,ticketButtons,nextTicketNumber,ratingRow,ratingAverage,DEFAULT_REPLIES,archiveHistory} from './ticket-tools.js';
 const categories={partenariat:'🤝 Partenariat',question:'❓ Question',signalement:'🚨 Signalement',moderation:'🛡️ Modération',projet:'💻 Commander un projet',autre:'📩 Autre'};
@@ -27,7 +28,7 @@ export const ticketV3JSON=[new SlashCommandBuilder().setName('ticketpanel').setD
  .addSubcommand(s=>s.setName('horaires').setDescription('Horaires du support (sans option = toujours ouvert)').addIntegerOption(o=>o.setName('debut').setDescription('Heure d’ouverture (0-23)').setMinValue(0).setMaxValue(23)).addIntegerOption(o=>o.setName('fin').setDescription('Heure de fermeture (1-24)').setMinValue(1).setMaxValue(24)).addStringOption(o=>o.setName('jours').setDescription('Jours : lun-ven, tous, sam-dim, lun,mer,ven…').setMaxLength(40)).addStringOption(o=>o.setName('message').setDescription('Message hors horaires').setMaxLength(500)))
  .addSubcommand(s=>s.setName('rapport').setDescription('Voir le rapport du support des 7 derniers jours').addBooleanOption(o=>o.setName('automatique').setDescription('Envoyer aussi le rapport chaque lundi ? (oui par défaut)')))
  .addSubcommand(s=>s.setName('listenoire').setDescription('Bloquer ou débloquer un membre des tickets (sans membre = voir la liste)').addUserOption(o=>o.setName('membre').setDescription('Membre')).addStringOption(o=>o.setName('raison').setDescription('Raison').setMaxLength(200)))
- .addSubcommand(s=>s.setName('limite').setDescription('Nombre de tickets ouverts en même temps par membre').addIntegerOption(o=>o.setName('nombre').setDescription('1 à 5').setRequired(true).setMinValue(1).setMaxValue(5)))
+ .addSubcommand(s=>s.setName('limite').setDescription('Nombre de tickets ouverts en même temps par membre').addIntegerOption(o=>o.setName('nombre').setDescription('1 à 5 (10 sur les serveurs partenaires)').setRequired(true).setMinValue(1).setMaxValue(10)))
  .addSubcommand(s=>s.setName('reponses').setDescription('Réponses rapides du staff : ajouter, supprimer ou voir').addStringOption(o=>o.setName('ajouter').setDescription('Nouvelle réponse rapide').setMaxLength(500)).addIntegerOption(o=>o.setName('supprimer').setDescription('Numéro à supprimer').setMinValue(1).setMaxValue(25)))
  .toJSON()];
 export async function handleTicketV3(i,client){
@@ -49,7 +50,7 @@ export async function handleTicketV3(i,client){
    if(!u){const l=Object.entries(s.ticketBlacklist);await i.reply({content:`🚫 **Liste noire des tickets** (${l.length})\n${l.map(([id,x])=>`<@${id}> — ${x.reason||'sans raison'}`).join('\n').slice(0,1800)||'Personne.'}`,allowedMentions:{parse:[]},...ephemeral});return true;}
    if(s.ticketBlacklist[u.id]){delete s.ticketBlacklist[u.id];save();await i.reply({content:`✅ ${u} peut de nouveau ouvrir des tickets.`,allowedMentions:{parse:[]},...ephemeral});return true;}
    s.ticketBlacklist[u.id]={by:i.user.id,reason:i.options.getString('raison')||null,at:Date.now()};save();await i.reply({content:`🚫 ${u} ne peut plus ouvrir de ticket.`,allowedMentions:{parse:[]},...ephemeral});return true;}
-  if(sub==='limite'){s.config.ticketLimit=i.options.getInteger('nombre');save();await i.reply({content:`🎫 Chaque membre peut avoir ${s.config.ticketLimit} ticket(s) ouvert(s) en même temps.`,...ephemeral});return true;}
+  if(sub==='limite'){const max=limitFor('tickets',i.guildId);s.config.ticketLimit=Math.min(max,i.options.getInteger('nombre'));save();await i.reply({content:`🎫 Chaque membre peut avoir ${s.config.ticketLimit} ticket(s) ouvert(s) en même temps.`,...ephemeral});return true;}
   if(sub==='escalade'){const r=i.options.getRole('role');if(r&&r.id!==i.guild.id)s.config.ticketEscalationRole=r.id;else delete s.config.ticketEscalationRole;save();await i.reply({content:r?`🚨 Les escalades appelleront ${r}.`:'🚨 Rôle d’escalade retiré.',allowedMentions:{parse:[]},...ephemeral});return true;}
   if(sub==='categorie'){const c=i.options.getChannel('categorie');if(c)s.config.ticketCategory=c.id;else delete s.config.ticketCategory;save();await i.reply({content:c?`📁 Les nouveaux tickets seront créés dans **${c.name}**.`:'📁 Les tickets seront créés sans catégorie.',...ephemeral});return true;}
   if(sub==='personnaliser'){const pc=s.config.ticketPanel??={};const t=i.options.getString('titre'),x=i.options.getString('texte'),col=i.options.getString('couleur');if(col&&!/^#?[0-9a-f]{6}$/i.test(col)){await i.reply({content:'Couleur invalide : utilise un code comme #2f7bff.',...ephemeral});return true;}if(t)pc.title=t;if(x)pc.text=x;if(col)pc.color=parseInt(col.replace('#',''),16);save();await i.reply({content:'🎨 Panel personnalisé. Republie-le avec /ticketpanel publier pour voir le résultat.',...ephemeral});return true;}

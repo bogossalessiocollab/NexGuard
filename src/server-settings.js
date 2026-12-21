@@ -5,6 +5,7 @@
 import {ActionRowBuilder,ButtonBuilder,ButtonStyle,ChannelSelectMenuBuilder,RoleSelectMenuBuilder,ChannelType,EmbedBuilder,ModalBuilder,TextInputBuilder,TextInputStyle,MessageFlags,PermissionFlagsBits as P} from 'discord.js';
 import {getGuild,save} from './store.js';
 import {addFaq,removeFaq,FAQ_MAX} from './tickets-faq.js';
+import {isExclusive,limitFor,roleOf} from './exclusive.js';
 import {COUNTERS,activeCounters,createCounter,removeCounter,updateCounters} from './counters.js';
 import {settings as sanctionSettings,stepText,stepInput,buildSteps,DEFAULT_STEPS} from './auto-sanctions.js';
 import {StringSelectMenuBuilder} from 'discord.js';
@@ -103,7 +104,7 @@ export function applyModNumbers(s,f){
  const sec=clampInt(f.secondes,5,120);if(sec!==null){const r=p.raidAuto??={};r.seconds=sec;out.push(`en ${sec} s`);}
  return out;
 }
-export function setTicketLimit(s,delta){const c=s.config??={};c.ticketLimit=Math.min(5,Math.max(1,(c.ticketLimit||1)+delta));return c.ticketLimit;}
+export function setTicketLimit(s,delta,max=5){const c=s.config??={};c.ticketLimit=Math.min(max,Math.max(1,(c.ticketLimit||1)+delta));return c.ticketLimit;}
 export function render(text,guildName,userId){return String(text).replaceAll('{user}',`<@${userId}>`).replaceAll('{server}',guildName);}
 
 // ---------- Vérifications des permissions du bot ----------
@@ -193,7 +194,7 @@ export function view(guild,s,page='accueil',notice=''){
    new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId('ngcfg:limit:-1').setLabel('−').setStyle(ButtonStyle.Secondary).setDisabled((c.ticketLimit||1)<=1),
     new ButtonBuilder().setCustomId('ngcfg:limitinfo').setLabel(`${c.ticketLimit||1} ticket(s) max par membre`).setStyle(ButtonStyle.Secondary).setDisabled(true),
-    new ButtonBuilder().setCustomId('ngcfg:limit:1').setLabel('+').setStyle(ButtonStyle.Secondary).setDisabled((c.ticketLimit||1)>=5),
+    new ButtonBuilder().setCustomId('ngcfg:limit:1').setLabel('+').setStyle(ButtonStyle.Secondary).setDisabled((c.ticketLimit||1)>=limitFor('tickets',guild?.id)),
     tg(s,'weekly'),
     new ButtonBuilder().setCustomId('ngcfg:page:tickets2').setEmoji('➕').setLabel('Plus d’options').setStyle(ButtonStyle.Primary)));
  }
@@ -222,15 +223,15 @@ export function view(guild,s,page='accueil',notice=''){
    new ButtonBuilder().setCustomId('ngcfg:page:moderation:back').setEmoji('⬅️').setLabel('Retour').setStyle(ButtonStyle.Secondary)));
  }
  else if(page==='tickets2'){
-  const faq=s.ticketFaq||[];
+  const faq=s.ticketFaq||[];const faqMax=limitFor('faq',guild?.id);
   e.setTitle('🎫 Tickets — plus d’options').setDescription([
    `${on(c.ticketPingStaff!==false)} Mentionner le rôle du staff à chaque nouveau ticket (toujours fait pour les tickets urgents)`,
    `${on(c.ticketDmTranscript!==false)} Envoyer au membre une copie de la conversation quand son ticket est supprimé`,
    `${on(!c.ticketFaqOff)} FAQ automatique : NexGuard propose une réponse quand la demande contient tes mots-clés`,
-   '',`**Réponses FAQ** (${faq.length}/${FAQ_MAX}) :`,
+   '',`**Réponses FAQ** (${faq.length}/${faqMax}) :`,
    ...(faq.length?faq.map(x=>`• **${x.title}** — ${x.keys.slice(0,5).join(', ')} · proposée ${x.used||0} fois, utile ${x.solved||0} fois`):['Aucune pour l’instant. Ajoute la première avec le bouton ➕.'])].join('\n').slice(0,4000));
   rows.push(new ActionRowBuilder().addComponents(['ping','dmtranscript','faq'].map(k=>tg(s,k))),
-   new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ngcfg:modal:faq').setEmoji('➕').setLabel('Ajouter une réponse FAQ').setStyle(ButtonStyle.Primary).setDisabled(faq.length>=FAQ_MAX),
+   new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ngcfg:modal:faq').setEmoji('➕').setLabel('Ajouter une réponse FAQ').setStyle(ButtonStyle.Primary).setDisabled(faq.length>=faqMax),
     new ButtonBuilder().setCustomId('ngcfg:page:tickets:back').setEmoji('⬅️').setLabel('Retour aux tickets').setStyle(ButtonStyle.Secondary)));
   if(faq.length)rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId('ngcfg:faqdel').setPlaceholder('🗑️ Supprimer une réponse FAQ…').addOptions(faq.slice(0,25).map(x=>({label:x.title.slice(0,100),value:x.id,description:x.keys.join(', ').slice(0,100)})))));
  }
@@ -246,7 +247,7 @@ export function view(guild,s,page='accueil',notice=''){
  else {
   page='accueil';
   const count=keys=>`${keys.filter(k=>getToggle(s,k)).length}/${keys.length} actifs`;
-  e.setTitle('⚙️ Réglages du serveur').setDescription('Choisis une catégorie. Tout se règle avec des boutons et des menus, et ne concerne que **ce serveur**.')
+  e.setTitle(`⚙️ Réglages du serveur${isExclusive(guild?.id)?' • 💎 '+roleOf(guild.id):''}`).setDescription(`Choisis une catégorie. Tout se règle avec des boutons et des menus, et ne concerne que **ce serveur**.${isExclusive(guild?.id)?'\n💎 Ce serveur a des **fonctions exclusives** NexGuard : `/exclusif statut`.':''}`)
    .addFields(
     {name:'👋 Bienvenue & rôles',value:`Bienvenue : ${ch(c.welcome)}\nDépart : ${ch(c.goodbye)}\nRôle auto : ${rl(c.autoRole)}`,inline:true},
     {name:'🛡️ Modération & sécurité',value:`Journaux : ${ch(c.logs)}\nProtections : ${count(['antispam','antiraid','automod','antinuke','raidauto','invites'])}`,inline:true},
@@ -345,7 +346,7 @@ export async function handleServerSettings(i){
   await show(i,view(i.guild,s,TOGGLES[a].page,`${next?'🟢':'🔴'} ${TOGGLES[a].label} : ${next?'activé':'désactivé'}.${extra}`));return true;
  }
  if(kind==='limit'){
-  const n=setTicketLimit(s,a==='1'?1:-1);save();
+  const n=setTicketLimit(s,a==='1'?1:-1,limitFor('tickets',i.guildId));save();
   await logChange(i.guild,s,i.user,`limite de tickets → ${n}`);
   await show(i,view(i.guild,s,'tickets',`✅ Chaque membre peut avoir ${n} ticket(s) ouvert(s) en même temps.`));return true;
  }
@@ -394,7 +395,7 @@ export async function handleServerSettings(i){
    await show(i,view(i.guild,s,'sanctions',`✅ Paliers enregistrés.${cfg.on?'':' Pense à activer les sanctions automatiques.'}`));return true;
   }
   if(a==='faq'){
-   const r=addFaq(s,{keys:f('keys'),title:f('title'),answer:f('answer')});if(r.ok)save();
+   const r=addFaq(s,{keys:f('keys'),title:f('title'),answer:f('answer')},limitFor('faq',i.guildId));if(r.ok)save();
    if(r.ok)await logChange(i.guild,s,i.user,`réponse FAQ ajoutée : ${f('title').trim().slice(0,80)}`);
    await show(i,view(i.guild,s,'tickets2',r.ok?'✅ Réponse FAQ ajoutée. Elle sera proposée dans les nouveaux tickets qui contiennent ces mots-clés.':`⛔ ${r.error}`));return true;
   }

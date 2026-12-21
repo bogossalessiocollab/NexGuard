@@ -17,10 +17,10 @@ export function matchFaq(list,text){
  }
  return best;
 }
-export function addFaq(s,{keys,title,answer}){
+export function addFaq(s,{keys,title,answer},max=FAQ_MAX){
  s.ticketFaq??=[];const k=parseKeywords(keys);
  if(!k.length||!String(title||'').trim()||!String(answer||'').trim())return {ok:false,error:'Il faut au moins un mot-clé, un titre et une réponse.'};
- if(s.ticketFaq.length>=FAQ_MAX)return {ok:false,error:`Maximum ${FAQ_MAX} réponses : supprimes-en une d’abord.`};
+ if(s.ticketFaq.length>=max)return {ok:false,error:`Maximum ${max} réponses : supprimes-en une d’abord.`};
  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);
  s.ticketFaq.push({id,keys:k,title:String(title).trim().slice(0,80),answer:String(answer).trim().slice(0,1500),used:0,solved:0});
  return {ok:true,id};

@@ -1,5 +1,5 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='33.0.0';
+export const VERSION='33.5.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
@@ -45,6 +45,13 @@ export const UPCOMING=[
  ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'33.5.0',title:'Programme partenaire NexGuard',changes:[
+  '💎 Fonctions exclusives réservées au serveur officiel et aux serveurs partenaires de NexGuard',
+  '🌐 Annonces croisées : une même annonce publiée sur les serveurs partenaires en une commande',
+  '📣 Annonces premium avec couleur, grande image et mention',
+  '⚡ Bonus ×2 sur l’XP et les récompenses d’économie pour les serveurs partenaires',
+  '🎫 Limites relevées pour les partenaires (tickets par membre, réponses FAQ)',
+  '🤝 Tu veux devenir partenaire ? Contacte l’équipe de BGYT INC GAME STUDIO™']},
  {version:'33.0.0',title:'Salons compteurs',changes:[
   '📊 Salons qui affichent en direct le nombre de membres, d’humains, de bots et de boosts',
   '🔒 Salons vocaux verrouillés, rangés dans une catégorie « 📊 Statistiques » en haut du serveur',
