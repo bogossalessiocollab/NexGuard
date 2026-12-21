@@ -10,6 +10,7 @@ import {getGuild,save} from './store.js';
 import {VERSION} from './release.js';
 import {getToggle,flipToggle,applyModNumbers,setTicketLimit} from './server-settings.js';
 import {limitFor} from './exclusive.js';
+import {HttpError,extraStats,searchMembers,memberProfile,memberAction,announce,leaderboard,automodView,automodUpdate,faqView,faqUpdate,backupsView,backupCreate} from './web-features.js';
 
 export const WEB_URL=(process.env.NEXGUARD_WEB_URL||'https://nexguard-bot.netlify.app').replace(/\/$/,'');
 const CLIENT_ID=process.env.CLIENT_ID||'1534873630842949693';
@@ -153,7 +154,7 @@ export function createWebServer(client){
    if(path==='/api/me'){
     return send(res,200,{user:sess.user,totalGuilds:sess.totalGuilds??null,guilds:sess.guilds.map(g=>({...g,bot:client.guilds.cache.has(g.id)})),invite:`https://discord.com/oauth2/authorize?client_id=${CLIENT_ID}`});
    }
-   const m=path.match(/^\/api\/guilds\/(\d{15,22})(?:\/(settings|logs))?$/);
+   const m=path.match(/^\/api\/guilds\/(\d{15,22})(?:\/([a-z]+)(?:\/(\d{15,22}))?(?:\/(action))?)?$/);
    if(!m)return send(res,404,{error:'Introuvable'});
    const guild=client.guilds.cache.get(m[1]);
    if(!guild||!sess.guilds.some(g=>g.id===m[1]))return send(res,404,{error:'Serveur introuvable ou NexGuard absent.'});
@@ -165,8 +166,24 @@ export function createWebServer(client){
     const text=[...guild.channels.cache.values()].filter(c=>[ChannelType.GuildText,ChannelType.GuildAnnouncement].includes(c.type)).sort((a,b)=>a.rawPosition-b.rawPosition).map(c=>({id:c.id,name:c.name}));
     const cats=[...guild.channels.cache.values()].filter(c=>c.type===ChannelType.GuildCategory).sort((a,b)=>a.rawPosition-b.rawPosition).map(c=>({id:c.id,name:c.name}));
     const roles=[...guild.roles.cache.values()].filter(r=>r.id!==guild.id&&!r.managed).sort((a,b)=>b.position-a.position).map(r=>({id:r.id,name:r.name,color:r.hexColor}));
-    return send(res,200,{guild:{id:guild.id,name:guild.name,icon:guild.iconURL?.()||null},settings:settingsOf(s),stats:statsOf(guild,s),channels:{text,categories:cats},roles,limits:{tickets:limitFor('tickets',guild.id)}});
+    return send(res,200,{guild:{id:guild.id,name:guild.name,icon:guild.iconURL?.()||null},settings:settingsOf(s),stats:{...statsOf(guild,s),...extraStats(s)},channels:{text,categories:cats},roles,limits:{tickets:limitFor('tickets',guild.id)},
+     perms:{moderate:member.id===guild.ownerId||member.permissions.has(P.ModerateMembers),kick:member.id===guild.ownerId||member.permissions.has(P.KickMembers),ban:member.id===guild.ownerId||member.permissions.has(P.BanMembers),everyone:member.id===guild.ownerId||member.permissions.has(P.MentionEveryone)}});
    }
+   const [,,sub,uid,act]=m;
+   if(req.method==='POST'&&!sameOrigin(req))return send(res,403,{error:'Origine refusée.'});
+   try{
+    if(sub==='members'&&!uid&&req.method==='GET')return send(res,200,{members:await searchMembers(guild,url.searchParams.get('q'))});
+    if(sub==='members'&&uid&&!act&&req.method==='GET')return send(res,200,await memberProfile(guild,s,uid));
+    if(sub==='members'&&uid&&act&&req.method==='POST')return send(res,200,await memberAction(guild,s,member,uid,await readBody(req)));
+    if(sub==='announce'&&req.method==='POST')return send(res,200,await announce(guild,s,member,await readBody(req)));
+    if(sub==='leaderboard'&&req.method==='GET')return send(res,200,await leaderboard(guild,s));
+    if(sub==='automod'&&req.method==='GET')return send(res,200,automodView(s));
+    if(sub==='automod'&&req.method==='POST'){const ch=automodUpdate(s,await readBody(req));if(ch.length){const lc=s.config?.logs&&await guild.channels.fetch(s.config.logs).catch(()=>null);await lc?.send?.({content:`🌐 <@${sess.user.id}> depuis le tableau de bord : ${ch.join(', ')}`.slice(0,1900),allowedMentions:{parse:[]}}).catch(()=>{});}return send(res,200,{ok:true,changes:ch,...automodView(s)});}
+    if(sub==='faq'&&req.method==='GET')return send(res,200,faqView(guild,s));
+    if(sub==='faq'&&req.method==='POST')return send(res,200,{ok:true,message:faqUpdate(guild,s,await readBody(req)),...faqView(guild,s)});
+    if(sub==='backups'&&req.method==='GET')return send(res,200,{items:backupsView(s)});
+    if(sub==='backups'&&req.method==='POST')return send(res,200,{...backupCreate(guild,s,sess.user.id,(await readBody(req)).name),items:backupsView(s)});
+   }catch(e){if(e instanceof HttpError)return send(res,e.status,{error:e.message});if(e?.code===50013)return send(res,403,{error:'Discord refuse : NexGuard n’a pas la permission nécessaire.'});throw e;}
    if(m[2]==='logs'&&req.method==='GET')return send(res,200,await logsOf(guild,s));
    if(m[2]==='settings'&&req.method==='POST'){
     if(!sameOrigin(req))return send(res,403,{error:'Origine refusée.'});

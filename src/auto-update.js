@@ -45,6 +45,19 @@ export async function installUpdate(remote){
 }
 
 export const MIN_UPTIME_S=180;
+/** Fichiers qui ne demandent pas de redémarrer le bot (site web, documentation, tests). */
+export function needsRestart(files){
+ const list=(files||[]).filter(Boolean);
+ if(!list.length)return true;// on ne sait pas : on redémarre par prudence
+ return list.some(f=>!/^(site\/|docs\/|tests\/|scripts\/|[^/]+\.md$|\.gitignore$|COMMANDES|INSTRUCTIONS|README)/.test(f));
+}
+/** Télécharge la nouvelle version et dit si elle touche au code du bot. */
+async function codeChanged(){
+ await sh('git',['fetch','--depth','1','origin',BRANCH]);
+ const out=await sh('git',['diff','--name-only','HEAD','FETCH_HEAD']).catch(()=>'');
+ const files=out.split('\n').map(x=>x.trim()).filter(Boolean);
+ return {files,restart:needsRestart(files)};
+}
 export function startAutoUpdate(client,{everyMs=2*60000}={}){
  if(process.env.NEXGUARD_AUTO_UPDATE==='0')return null;
  const tick=async()=>{
@@ -53,7 +66,16 @@ export function startAutoUpdate(client,{everyMs=2*60000}={}){
   // on attend donc au moins 3 minutes après un démarrage avant d'installer une nouvelle version.
   if(process.uptime()<MIN_UPTIME_S)return;
   const r=await checkForUpdate().catch(()=>null);if(!r?.restart)return;
+  // Changement du site ou de la documentation seulement : on met les fichiers à jour SANS redémarrer le bot.
+  const diff=await codeChanged().catch(()=>null);
+  if(diff&&!diff.restart){
+   await sh('git',['reset','--hard','FETCH_HEAD']).catch(()=>{});
+   console.log(`[NexGuard] Mise à jour sans redémarrage (${diff.files.length} fichier(s) du site ou de la documentation).`);
+   return;
+  }
   updating=true;
+  // Sécurité : quoi qu'il arrive, le bot redémarre au plus tard 90 s après le début de l'installation.
+  setTimeout(()=>process.exit(1),90000);
   console.log(`[NexGuard] Nouvelle version sur GitHub (${r.remote.slice(0,7)}) : installation…`);
   try{client.user?.setPresence?.({activities:[{name:'🔄 Mise à jour en cours…',type:4,state:'🔄 Mise à jour en cours…'}]});}catch{}
   try{mkdirSync('data',{recursive:true});writeFileSync(GUARD,JSON.stringify({hash:r.remote,at:Date.now()}));}catch{}
@@ -62,7 +84,7 @@ export function startAutoUpdate(client,{everyMs=2*60000}={}){
   catch(e){console.error('[NexGuard] Téléchargement en direct impossible, le lanceur s’en chargera :',e.message);}
   try{saveNow();}catch(e){console.error('Sauvegarde avant mise à jour :',e.message);}
   await new Promise(r=>setTimeout(r,1500));// laisse partir les derniers messages « installation en cours »
-  try{await client.destroy();}catch{}
+  await Promise.race([client.destroy().catch(()=>{}),new Promise(r=>setTimeout(r,3000))]);
   process.exit(1);// code 1 : Wispbyte relance le bot sur la nouvelle version
  };
  const timer=setInterval(()=>tick().catch(()=>{}),everyMs);timer.unref?.();

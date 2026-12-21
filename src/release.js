@@ -1,5 +1,5 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='33.8.0';
+export const VERSION='33.9.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
@@ -45,6 +45,14 @@ export const UPCOMING=[
  ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'33.9.0',title:'Tableau de bord en ligne',changes:[
+  '🌐 Règle NexGuard depuis le site : https://nexguard-bot.netlify.app/dashboard/ (connexion avec Discord)',
+  '⚙️ Tous les réglages : bienvenue, modération, sécurité, tickets, économie',
+  '👥 Membres : recherche, profil complet (XP, pièces, avertissements, sanctions) et actions (avertir, exclure, expulser, bannir)',
+  '📊 Statistiques : messages, arrivées et départs par jour, sanctions par type, note du support',
+  '📢 Annonces, 🛡️ mots interdits et sanctions automatiques, 💡 FAQ des tickets, 🏆 classements, 💾 sauvegardes, 📜 journaux',
+  '🔒 Chaque action vérifie tes permissions Discord et est notée dans le salon des journaux',
+  '⚡ Les mises à jour du site ne redémarrent plus le bot']},
  {version:'33.8.0',title:'Kit studio Roblox',changes:[
   '🏗️ Nouveau dans /config panneau : « Kit studio Roblox », qui complète un serveur de studio avec peu de salons',
   '✅ Bouton « J’accepte le règlement » : rôles Règlement accepté et Joueur·euse donnés automatiquement',

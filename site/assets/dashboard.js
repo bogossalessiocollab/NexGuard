@@ -14,11 +14,25 @@ function el(tag,attrs={},...kids){
  return e;
 }
 const clear=()=>{app.replaceChildren();};
+// Pendant une mise à jour, NexGuard redémarre quelques secondes : on réessaie tout seul au lieu d'afficher une erreur.
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let banner=null;
+function waiting(on){
+ if(on&&!banner){banner=el('div',{class:'msg',style:'position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:20;background:#0d1b40;border-color:#2f8bff',text:'⏳ NexGuard installe une mise à jour, reconnexion automatique…'});document.body.append(banner);}
+ if(!on&&banner){banner.remove();banner=null;}
+}
 async function api(path,opts={}){
- const r=await fetch('/api'+path,{credentials:'same-origin',headers:{'Content-Type':'application/json'},...opts});
- let data=null;try{data=await r.json();}catch{}
- if(!r.ok){const err=new Error(data?.error||`Erreur ${r.status}`);err.status=r.status;throw err;}
- return data;
+ const retry=true;// les réglages envoyés sont des valeurs fixes : renvoyer la même demande ne change rien de plus
+ for(let attempt=0;;attempt++){
+  let r=null;try{r=await fetch('/api'+path,{credentials:'same-origin',headers:{'Content-Type':'application/json'},...opts});}catch{}
+  const down=!r||[502,503,504].includes(r.status);
+  if(down&&retry&&attempt<8){waiting(true);await sleep(Math.min(2000+attempt*1500,8000));continue;}
+  waiting(false);
+  if(!r){const err=new Error('Impossible de joindre NexGuard. Vérifie ta connexion internet.');err.status=0;throw err;}
+  let data=null;try{data=await r.json();}catch{}
+  if(!r.ok){const err=new Error(data?.error||(down?'NexGuard ne répond pas pour le moment. Réessaie dans une minute.':`Erreur ${r.status}`));err.status=r.status;throw err;}
+  return data;
+ }
 }
 const fmtDate=t=>t?new Date(t).toLocaleString('fr-BE',{dateStyle:'short',timeStyle:'short'}):'—';
 const iconUrl=g=>g.icon?(g.icon.startsWith('http')?g.icon:`https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=96`):null;
@@ -118,15 +132,136 @@ async function guildView(id){
   el('div',{style:'display:flex;align-items:center;gap:14px;margin-top:14px'},g.icon?el('img',{src:g.icon,alt:'',width:56,height:56,style:'border-radius:16px'}):el('div',{class:'ph',style:'width:56px;height:56px;border-radius:16px;background:#1c3a7a;display:grid;place-items:center;font-weight:800',text:initials(g.name)}),
    el('div',{},el('h1',{text:g.name}),el('div',{class:'muted',text:`NexGuard version ${data.stats.version}`}))));
  const tabs=el('div',{class:'tabs',role:'tablist'});const body=el('div');
- const views={stats:()=>statsTab(data),reglages:()=>settingsTab(id,data),journaux:()=>logsTab(id)};
- const labels={stats:'📊 Statistiques',reglages:'⚙️ Réglages',journaux:'📜 Journaux'};
+ const views={stats:()=>statsTab(data),reglages:()=>settingsTab(id,data),membres:()=>membersTab(id,data),annonces:()=>announceTab(id,data),automod:()=>automodTab(id),faq:()=>faqTab(id),classements:()=>leaderboardTab(id),sauvegardes:()=>backupsTab(id),journaux:()=>logsTab(id)};
+ const labels={stats:'📊 Statistiques',reglages:'⚙️ Réglages',membres:'👥 Membres',annonces:'📢 Annonces',automod:'🛡️ AutoMod',faq:'💡 FAQ tickets',classements:'🏆 Classements',sauvegardes:'💾 Sauvegardes',journaux:'📜 Journaux'};
  const show=k=>{for(const b of tabs.children)b.classList.toggle('on',b.dataset.k===k);body.replaceChildren(views[k]());};
  for(const k of Object.keys(views))tabs.append(el('button',{class:'tab','data-k':k,role:'tab',onclick:()=>show(k)},labels[k]));
  app.append(tabs,body);show('stats');
 }
+function bars(title,rows,key,color){
+ const max=Math.max(1,...rows.map(r=>r[key]||0));
+ return el('div',{class:'panel'},el('h3',{text:title}),el('div',{class:'chart'},rows.map(r=>el('div',{class:'bar',title:`${r.day} : ${r[key]}`},el('i',{style:`height:${Math.round((r[key]||0)/max*100)}%;background:${color}`}),el('span',{text:r.day.slice(8)})))));
+}
 function statsTab(data){
- const s=data.stats;const items=[['👥','Membres',s.members],['🎫','Tickets ouverts',s.openTickets],['⚖️','Sanctions (7 jours)',s.casesWeek],['📁','Sanctions au total',s.casesTotal],['⚠️','Avertissements',s.warnings],['⭐','Membres avec de l’XP',s.levelMembers],['💬','Salons',s.channels],['🏷️','Rôles',s.roles]];
- return el('div',{class:'stats'},items.map(([i,l,v])=>el('div',{class:'stat'},el('b',{},`${i} ${Number(v||0).toLocaleString('fr-BE')}`),el('span',{text:l}))));
+ const s=data.stats;const items=[['👥','Membres',s.members],['🎫','Tickets ouverts',s.openTickets],['🙋','Tickets pris en charge',s.ticketsClaimed],['⭐','Note du support',s.rating!=null?`${s.rating}/5`:'—'],['⚖️','Sanctions (7 jours)',s.casesWeek],['📁','Sanctions au total',s.casesTotal],['⚠️','Avertissements',s.warnings],['📈','Membres avec de l’XP',s.levelMembers],['💡','Réponses FAQ',s.faq],['💾','Sauvegardes',s.backups],['💬','Salons',s.channels],['🏷️','Rôles',s.roles]];
+ const wrap=el('div');
+ wrap.append(el('div',{class:'stats'},items.map(([i,l,v])=>el('div',{class:'stat'},el('b',{},`${i} ${typeof v==='number'?v.toLocaleString('fr-BE'):v}`),el('span',{text:l})))));
+ const act=s.activity||[];
+ wrap.append(el('div',{class:'grid2'},bars('💬 Messages par jour (14 jours)',act,'messages','#2f8bff'),bars('📥 Arrivées par jour',act,'joins','#2ecc71'),bars('📤 Départs par jour',act,'leaves','#ff5d6c')));
+ const T={warn:'⚠️ Avertissements',timeout:'⏳ Exclusions',kick:'👢 Expulsions',ban:'🔨 Bannissements',tempban:'🔨 Bans temporaires',unban:'♻️ Débannissements'};
+ const types=Object.entries(s.casesByType||{});
+ wrap.append(el('div',{class:'panel'},el('h3',{text:'⚖️ Sanctions par type'}),types.length?el('div',{class:'stats'},types.map(([k,v])=>el('div',{class:'stat'},el('b',{text:String(v)}),el('span',{text:T[k]||k})))):el('p',{class:'muted',text:'Aucune sanction enregistrée.'})));
+ wrap.append(el('p',{class:'muted',style:'font-size:13px',text:'Les messages, arrivées et départs sont comptés depuis l’ouverture du tableau de bord.'}));
+ return wrap;
+}
+function note(box,ok,text){box.replaceChildren(el('div',{class:`msg ${ok?'ok':'err'}`,text:(ok?'✅ ':'⛔ ')+text}));}
+function membersTab(id,data){
+ const box=el('div');const out=el('div');const prof=el('div');
+ const q=el('input',{type:'search',placeholder:'Pseudo ou identifiant du membre…',style:'flex:1;min-width:200px'});
+ const go=async()=>{out.replaceChildren(el('p',{class:'muted',text:'Recherche…'}));prof.replaceChildren();
+  try{const r=await api(`/guilds/${id}/members?q=${encodeURIComponent(q.value)}`);
+   out.replaceChildren(r.members.length?el('div',{class:'servers'},r.members.map(m=>el('div',{class:'server'},m.avatar?el('img',{src:m.avatar,alt:''}):el('div',{class:'ph',text:initials(m.name)}),el('div',{class:'info'},el('div',{class:'name',text:m.name}),el('div',{class:'muted',style:'font-size:13px',text:'@'+(m.username||'')+(m.bot?' • bot':'')})),el('button',{class:'btn small',onclick:()=>showProfile(id,data,m.id,prof)},'Voir')))):el('p',{class:'muted',text:'Aucun membre trouvé.'}));}
+  catch(e){note(out,false,e.message);}};
+ q.addEventListener('keydown',e=>{if(e.key==='Enter')go();});
+ box.append(el('div',{class:'panel'},el('h3',{text:'👥 Rechercher un membre'}),el('div',{style:'display:flex;gap:10px;flex-wrap:wrap'},q,el('button',{class:'btn',onclick:go},'Rechercher')),out),prof);
+ return box;
+}
+async function showProfile(id,data,uid,prof){
+ prof.replaceChildren(el('p',{class:'muted',text:'Chargement du profil…'}));
+ let p;try{p=await api(`/guilds/${id}/members/${uid}`);}catch(e){note(prof,false,e.message);return;}
+ const res=el('div');
+ const act=async(body,confirmText)=>{if(confirmText&&!confirm(confirmText))return;try{const r=await api(`/guilds/${id}/members/${uid}/action`,{method:'POST',body:JSON.stringify(body)});note(res,true,r.message);setTimeout(()=>showProfile(id,data,uid,prof),900);}catch(e){note(res,false,e.message);}};
+ const reason=el('input',{type:'text',placeholder:'Raison (facultatif)',maxlength:300,style:'width:100%'});
+ const dur=el('select',{},[['10','10 minutes'],['60','1 heure'],['360','6 heures'],['1440','1 jour'],['10080','7 jours'],['40320','28 jours']].map(([v,t])=>el('option',{value:v},t)));
+ const P=data.perms||{};
+ prof.replaceChildren(el('div',{class:'panel'},
+  el('div',{style:'display:flex;gap:14px;align-items:center'},p.avatar?el('img',{src:p.avatar,alt:'',width:64,height:64,style:'border-radius:50%'}):null,el('div',{},el('h3',{style:'margin:0',text:p.name}),el('div',{class:'muted',text:`@${p.username||'?'} • ${p.inServer?'sur le serveur':'n’est plus sur le serveur'}${p.timeoutUntil?` • exclu jusqu’au ${fmtDate(p.timeoutUntil)}`:''}`}))),
+  el('div',{class:'stats',style:'margin-top:12px'},[['⭐ XP',p.xp],['🪙 Pièces',p.coins+p.bank],['⚠️ Avertissements',p.warnings.length],['⚖️ Sanctions',p.cases.length]].map(([l,v])=>el('div',{class:'stat'},el('b',{text:Number(v||0).toLocaleString('fr-BE')}),el('span',{text:l})))),
+  el('p',{class:'muted',style:'margin:12px 0 4px',text:`Arrivé le ${fmtDate(p.joinedAt)} • compte créé le ${fmtDate(p.createdAt)}`}),
+  p.roles.length?el('div',{style:'display:flex;gap:6px;flex-wrap:wrap'},p.roles.map(r=>el('span',{class:'pill',style:`border:1px solid ${r.color==='#000000'?'#1f3a78':r.color}`,text:r.name}))):null,
+  el('h3',{style:'margin-top:18px',text:'🔨 Actions'}),
+  el('div',{class:'field'},el('label',{text:'Raison'}),reason),
+  el('div',{class:'field'},el('label',{text:'Durée d’exclusion'}),dur),
+  el('div',{style:'display:flex;gap:8px;flex-wrap:wrap;margin-top:10px'},
+   el('button',{class:'btn small',disabled:!P.moderate||!p.inServer,onclick:()=>act({action:'warn',reason:reason.value})},'⚠️ Avertir'),
+   el('button',{class:'btn small',disabled:!P.moderate||!p.inServer,onclick:()=>act({action:'timeout',minutes:Number(dur.value),reason:reason.value})},'⏳ Exclure'),
+   p.timeoutUntil?el('button',{class:'btn ghost small',disabled:!P.moderate,onclick:()=>act({action:'untimeout',reason:reason.value})},'✅ Lever l’exclusion'):null,
+   el('button',{class:'btn ghost small',disabled:!P.kick||!p.inServer,onclick:()=>act({action:'kick',reason:reason.value},`Expulser ${p.name} du serveur ?`)},'👢 Expulser'),
+   el('button',{class:'btn ghost small',style:'border-color:#ff5d6c',disabled:!P.ban,onclick:()=>act({action:'ban',reason:reason.value},`Bannir ${p.name} définitivement ?`)},'🔨 Bannir')),
+  res,
+  el('h3',{style:'margin-top:18px',text:'⚠️ Avertissements'}),
+  p.warnings.length?el('table',{},el('tbody',{},p.warnings.map(w=>el('tr',{},el('td',{text:w.reason}),el('td',{class:'muted',text:`${w.by} • ${fmtDate(w.at)}`}),el('td',{},el('button',{class:'btn ghost small',disabled:!P.moderate,onclick:()=>act({action:'unwarn',index:w.index})},'Retirer')))))):el('p',{class:'muted',text:'Aucun avertissement.'}),
+  el('h3',{style:'margin-top:18px',text:'📁 Historique des sanctions'}),
+  p.cases.length?el('table',{},el('tbody',{},p.cases.map(c=>el('tr',{},el('td',{text:`#${c.id} ${c.type}`}),el('td',{text:c.reason}),el('td',{class:'muted',text:`${c.mod} • ${fmtDate(c.at)}`}))))):el('p',{class:'muted',text:'Aucune sanction.'})));
+}
+function announceTab(id,data){
+ const res=el('div');
+ const ch=el('select',{},[el('option',{value:''},'— Choisis un salon —'),...data.channels.text.map(c=>el('option',{value:c.id},'# '+c.name))]);
+ const title=el('input',{type:'text',maxlength:256,placeholder:'Titre de l’annonce',style:'width:100%'});
+ const text=el('textarea',{maxlength:4000,placeholder:'Texte de l’annonce (le gras **comme ceci** fonctionne)',style:'min-height:160px'});
+ const color=el('input',{type:'color',value:'#2f8bff'});
+ const image=el('input',{type:'url',placeholder:'https://… (lien d’une image, facultatif)',style:'width:100%'});
+ const mention=el('select',{},[['none','Personne'],['here','@here'],['everyone','@everyone']].map(([v,t])=>el('option',{value:v,disabled:v!=='none'&&!data.perms?.everyone},t)));
+ const send=el('button',{class:'btn'},'📢 Publier');
+ send.addEventListener('click',async()=>{send.disabled=true;try{const r=await api(`/guilds/${id}/announce`,{method:'POST',body:JSON.stringify({channel:ch.value,title:title.value,text:text.value,color:color.value,image:image.value,mention:mention.value})});note(res,true,r.message);title.value='';text.value='';}catch(e){note(res,false,e.message);}send.disabled=false;});
+ return el('div',{class:'panel'},el('h3',{text:'📢 Publier une annonce'}),
+  el('div',{class:'field'},el('label',{text:'Salon'}),ch),el('div',{class:'field'},el('label',{text:'Titre'}),title),el('div',{class:'field'},el('label',{text:'Texte'}),text),
+  el('div',{class:'field'},el('label',{text:'Couleur'}),color),el('div',{class:'field'},el('label',{text:'Image'}),image),el('div',{class:'field'},el('label',{text:'Mention'}),mention),
+  el('div',{style:'margin-top:12px'},send),res);
+}
+function automodTab(id){
+ const box=el('div',{},el('p',{class:'muted',text:'Chargement…'}));
+ const render=v=>{
+  const res=el('div');const word=el('input',{type:'text',maxlength:40,placeholder:'Mot ou expression à interdire',style:'flex:1;min-width:180px'});
+  const post=async body=>{try{const r=await api(`/guilds/${id}/automod`,{method:'POST',body:JSON.stringify(body)});render(r);}catch(e){note(res,false,e.message);}};
+  const steps=[0,1,2,3].map(k=>el('input',{type:'text',maxlength:40,value:v.sanctions.steps[k]||'',placeholder:['3 exclusion 1h','5 exclusion 1j','7 expulsion','10 ban'][k],style:'width:100%'}));
+  const exp=el('input',{type:'number',min:0,max:365,value:v.sanctions.expiryDays});
+  const on=el('input',{type:'checkbox',checked:v.sanctions.on});
+  box.replaceChildren(
+   el('div',{class:'panel'},el('h3',{text:'🛡️ Mots interdits'}),el('p',{class:'muted',text:v.enabled?'AutoMod activé : ces mots sont supprimés et donnent un avertissement.':'AutoMod désactivé : active-le dans Réglages → Modération.'}),
+    el('div',{style:'display:flex;gap:10px;flex-wrap:wrap'},word,el('button',{class:'btn',onclick:()=>{if(word.value.trim())post({add:word.value});}},'Ajouter')),
+    el('div',{style:'display:flex;gap:6px;flex-wrap:wrap;margin-top:12px'},v.words.length?v.words.map(w=>el('span',{class:'pill'},w,' ',el('a',{href:'#',onclick:e=>{e.preventDefault();post({remove:w});},'aria-label':`Retirer ${w}`},'✕'))):el('span',{class:'muted',text:'Aucun mot.'}))),
+   el('div',{class:'panel'},el('h3',{text:'⚖️ Sanctions automatiques'}),el('p',{class:'muted',text:'Exemples : « 3 exclusion 1h », « 5 exclusion 1j », « 7 expulsion », « 10 ban ».'}),
+    el('div',{class:'field'},el('label',{text:'Activées'}),el('label',{class:'switch'},on,el('span',{}))),
+    steps.map((x,k)=>el('div',{class:'field'},el('label',{text:`Palier ${k+1}`}),x)),
+    el('div',{class:'field'},el('label',{},'Validité des avertissements',el('small',{text:'en jours, 0 = toujours'})),exp),
+    el('button',{class:'btn',style:'margin-top:10px',onclick:()=>post({steps:steps.map(x=>x.value).filter(Boolean),expiryDays:Number(exp.value),on:on.checked})},'Enregistrer les paliers')),res);
+ };
+ api(`/guilds/${id}/automod`).then(render).catch(e=>note(box,false,e.message));
+ return box;
+}
+function faqTab(id){
+ const box=el('div',{},el('p',{class:'muted',text:'Chargement…'}));
+ const render=v=>{
+  const res=el('div');const keys=el('input',{type:'text',maxlength:300,placeholder:'remboursement, paiement',style:'width:100%'});const title=el('input',{type:'text',maxlength:80,placeholder:'Comment obtenir un remboursement ?',style:'width:100%'});const answer=el('textarea',{maxlength:1500});
+  const post=async body=>{try{const r=await api(`/guilds/${id}/faq`,{method:'POST',body:JSON.stringify(body)});render(r);}catch(e){note(res,false,e.message);}};
+  box.replaceChildren(el('div',{class:'panel'},el('h3',{text:`💡 Réponses automatiques des tickets (${v.items.length}/${v.max})`}),
+   el('p',{class:'muted',text:'Quand un nouveau ticket contient ces mots-clés, NexGuard propose la réponse au membre.'}),
+   v.items.length?el('table',{},el('thead',{},el('tr',{},['Titre','Mots-clés','Utile',''].map(h=>el('th',{text:h})))),el('tbody',{},v.items.map(f=>el('tr',{},el('td',{text:f.title}),el('td',{class:'muted',text:f.keys.join(', ')}),el('td',{text:`${f.solved}/${f.used}`}),el('td',{},el('button',{class:'btn ghost small',onclick:()=>post({remove:f.id})},'Supprimer')))))):el('p',{class:'muted',text:'Aucune réponse pour l’instant.'})),
+   el('div',{class:'panel'},el('h3',{text:'➕ Nouvelle réponse'}),el('div',{class:'field'},el('label',{text:'Mots-clés'}),keys),el('div',{class:'field'},el('label',{text:'Titre'}),title),el('div',{class:'field'},el('label',{text:'Réponse'}),answer),
+    el('button',{class:'btn',style:'margin-top:10px',disabled:v.items.length>=v.max,onclick:()=>post({keys:keys.value,title:title.value,answer:answer.value})},'Ajouter')),res);
+ };
+ api(`/guilds/${id}/faq`).then(render).catch(e=>note(box,false,e.message));
+ return box;
+}
+function leaderboardTab(id){
+ const box=el('div',{},el('p',{class:'muted',text:'Chargement…'}));
+ const table=(title,rows,unit)=>el('div',{class:'panel'},el('h3',{text:title}),rows.length?el('table',{},el('tbody',{},rows.map(r=>el('tr',{},el('td',{text:['🥇','🥈','🥉'][r.rank-1]||`#${r.rank}`}),el('td',{text:r.name}),el('td',{text:`${Number(r.value).toLocaleString('fr-BE')} ${unit}${r.level!=null?` • niveau ${r.level}`:''}`}))))):el('p',{class:'muted',text:'Personne pour l’instant.'}));
+ api(`/guilds/${id}/leaderboard`).then(l=>box.replaceChildren(el('div',{class:'grid2'},table('⭐ Classement XP',l.xp,'XP'),table('🪙 Les plus riches',l.coins,'pièces')))).catch(e=>note(box,false,e.message));
+ return box;
+}
+function backupsTab(id){
+ const box=el('div',{},el('p',{class:'muted',text:'Chargement…'}));
+ const render=(v,msg)=>{
+  const res=el('div');if(msg)note(res,true,msg);const name=el('input',{type:'text',maxlength:60,placeholder:'Nom de la sauvegarde (facultatif)',style:'flex:1;min-width:180px'});
+  const create=el('button',{class:'btn'},'💾 Sauvegarder maintenant');
+  create.addEventListener('click',async()=>{create.disabled=true;try{const r=await api(`/guilds/${id}/backups`,{method:'POST',body:JSON.stringify({name:name.value})});render(r,r.message);}catch(e){note(res,false,e.message);create.disabled=false;}});
+  box.replaceChildren(el('div',{class:'panel'},el('h3',{text:'💾 Sauvegardes des rôles et salons'}),el('p',{class:'muted',text:'Une sauvegarde garde les rôles, les salons et leurs permissions. Pour restaurer ce qui manque : /structure restaurer sur Discord.'}),
+   v.items.length?el('table',{},el('tbody',{},v.items.map(b=>el('tr',{},el('td',{text:`${b.number}. ${b.name}${b.auto?' (auto)':''}`}),el('td',{class:'muted',text:`${b.roles} rôles • ${b.channels} salons`}),el('td',{class:'muted',text:fmtDate(b.at)}))))):el('p',{class:'muted',text:'Aucune sauvegarde.'}),
+   el('div',{style:'display:flex;gap:10px;flex-wrap:wrap;margin-top:12px'},name,create),res));
+ };
+ api(`/guilds/${id}/backups`).then(v=>render(v)).catch(e=>note(box,false,e.message));
+ return box;
 }
 function settingsTab(id,data){
  const wrap=el('div');let patch={};let settings=data.settings;
@@ -174,7 +309,7 @@ async function route(){
  try{me=await api('/me');}
  catch(e){
   if(e.status===401){loginView();return;}
-  clear();showError(e.status===404||e.status>=500||!e.status?'Le tableau de bord ne répond pas pour l’instant (NexGuard redémarre peut-être). Réessaie dans une minute.':e.message);return;
+  clear();showError(e.message);app.append(el('button',{class:'btn',onclick:route},'Réessayer'));return;
  }
  document.getElementById('who').textContent=me.user.name;
  const lo=document.getElementById('logout');lo.hidden=false;
