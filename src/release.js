@@ -1,13 +1,8 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='31.5.0';
+export const VERSION='32.0.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
- {version:'32.0.0',title:'Sanctions automatiques',details:[
-  '⚖️ Avertissements qui montent tout seuls : par exemple 3 avertissements = exclusion temporaire, 5 = expulsion',
-  '🔧 Paliers réglables par chaque serveur dans /config panneau',
-  '📨 Le membre est prévenu en privé de chaque palier atteint',
- ].join('\n')},
  {version:'33.0.0',title:'Salons compteurs',details:[
   '📊 Salons qui affichent en direct le nombre de membres, d’humains, de bots et de boosts',
   '🔄 Mise à jour automatique, sans action du staff',
@@ -55,6 +50,14 @@ export const UPCOMING=[
  ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'32.0.0',title:'Sanctions automatiques',changes:[
+  '⚖️ Les avertissements se transforment tout seuls en sanctions : par défaut 3 = exclusion 1 h, 5 = exclusion 1 jour, 7 = expulsion',
+  '✏️ Jusqu’à 4 paliers réglables par serveur (exclusion avec durée, expulsion ou bannissement)',
+  '⏳ Les avertissements peuvent expirer après un nombre de jours choisi (30 par défaut)',
+  '📨 Le membre est prévenu en privé, la sanction est enregistrée dans les cas et les journaux',
+  '🛡️ Le propriétaire, les administrateurs et le staff ne sont jamais sanctionnés automatiquement',
+  '🔗 Fonctionne avec /warn, l’AutoMod et les avertissements donnés dans les tickets',
+  '⚙️ À activer dans /config panneau → Modération → ⚖️ Sanctions auto']},
  {version:'31.5.0',title:'Tickets+ : FAQ automatique, copie en MP et file d’attente',changes:[
   '💡 FAQ automatique : le staff enregistre des réponses avec des mots-clés, NexGuard les propose dans les nouveaux tickets',
   '✅ Le membre indique en un clic si la réponse l’a aidé ou s’il a besoin du staff, avec des statistiques pour chaque réponse',

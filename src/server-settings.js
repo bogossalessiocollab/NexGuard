@@ -5,6 +5,7 @@
 import {ActionRowBuilder,ButtonBuilder,ButtonStyle,ChannelSelectMenuBuilder,RoleSelectMenuBuilder,ChannelType,EmbedBuilder,ModalBuilder,TextInputBuilder,TextInputStyle,MessageFlags,PermissionFlagsBits as P} from 'discord.js';
 import {getGuild,save} from './store.js';
 import {addFaq,removeFaq,FAQ_MAX} from './tickets-faq.js';
+import {settings as sanctionSettings,stepText,stepInput,buildSteps,DEFAULT_STEPS} from './auto-sanctions.js';
 import {StringSelectMenuBuilder} from 'discord.js';
 
 const E={flags:MessageFlags.Ephemeral,allowedMentions:{parse:[]}};
@@ -24,6 +25,7 @@ const TOGGLES={
  antinuke:{page:'moderation',label:'Anti-nuke'},
  raidauto:{page:'moderation',label:'Raid auto'},
  invites:{page:'moderation',label:'Bloquer invitations'},
+ autosanctions:{page:'sanctions',label:'Sanctions auto'},
  weekly:{page:'tickets',label:'Rapport du lundi'},
  ping:{page:'tickets2',label:'Mention du staff'},
  dmtranscript:{page:'tickets2',label:'Copie en MP'},
@@ -52,6 +54,7 @@ export function getToggle(s,key){
   case 'antinuke':return !!p.antinuke?.on;
   case 'raidauto':return !!p.raidAuto?.on;
   case 'invites':return !!p.blockInvites;
+  case 'autosanctions':return !!c.autoSanctions?.on;
   case 'weekly':return !c.weeklyReportOff;
   case 'ping':return c.ticketPingStaff!==false;
   case 'dmtranscript':return c.ticketDmTranscript!==false;
@@ -75,6 +78,7 @@ export function flipToggle(s,key){
   case 'antinuke':{const a=p().antinuke??={whitelist:[]};a.whitelist??=[];a.on=next;break;}
   case 'raidauto':{const r=p().raidAuto??={};r.on=next;r.joins??=8;r.seconds??=15;break;}
   case 'invites':p().blockInvites=next;break;
+  case 'autosanctions':{const a=c.autoSanctions??={};a.on=next;if(!a.steps?.length)a.steps=DEFAULT_STEPS.map(x=>({...x}));a.expiryDays??=30;break;}
   case 'weekly':c.weeklyReportOff=!next;break;
   case 'ping':c.ticketPingStaff=next;break;
   case 'dmtranscript':c.ticketDmTranscript=next;break;
@@ -118,6 +122,7 @@ const warn=ok=>ok?'':' ⚠️';
 // ---------- Vues ----------
 function nav(page){
  if(page==='tickets2')page='tickets';
+ if(page==='sanctions')page='moderation';
  return new ActionRowBuilder().addComponents(Object.entries(PAGES).map(([k,v])=>
   new ButtonBuilder().setCustomId(`ngcfg:page:${k}`).setEmoji(v.emoji).setLabel(k==='accueil'?'Accueil':v.label.split(' ')[0]).setStyle(k===page?ButtonStyle.Primary:ButtonStyle.Secondary).setDisabled(k===page)));
 }
@@ -168,7 +173,7 @@ export function view(guild,s,page='accueil',notice=''){
    '','Mots interdits : `/automod mot` · Exemptions anti-nuke : `/protection antinuke`'].join('\n'));
   rows.push(chSelect('logs','Salon des journaux de modération',TEXT,c.logs),
    new ActionRowBuilder().addComponents(['antispam','antiraid','automod','antinuke','raidauto'].map(k=>tg(s,k))),
-   new ActionRowBuilder().addComponents(tg(s,'invites'),new ButtonBuilder().setCustomId('ngcfg:modal:mod').setEmoji('🔢').setLabel('Seuils et limites').setStyle(ButtonStyle.Primary)));
+   new ActionRowBuilder().addComponents(tg(s,'invites'),new ButtonBuilder().setCustomId('ngcfg:modal:mod').setEmoji('🔢').setLabel('Seuils et limites').setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId('ngcfg:page:sanctions').setEmoji('⚖️').setLabel(`Sanctions auto ${getToggle(s,'autosanctions')?'🟢':'🔴'}`).setStyle(ButtonStyle.Primary)));
  }
  else if(page==='tickets'){
   const days=Object.keys(c.ticketHours||{}).length;
@@ -189,6 +194,19 @@ export function view(guild,s,page='accueil',notice=''){
     new ButtonBuilder().setCustomId('ngcfg:limit:1').setLabel('+').setStyle(ButtonStyle.Secondary).setDisabled((c.ticketLimit||1)>=5),
     tg(s,'weekly'),
     new ButtonBuilder().setCustomId('ngcfg:page:tickets2').setEmoji('➕').setLabel('Plus d’options').setStyle(ButtonStyle.Primary)));
+ }
+ else if(page==='sanctions'){
+  const a=sanctionSettings(s);
+  e.setTitle('⚖️ Sanctions automatiques').setDescription([
+   `${on(a.on)} **${a.on?'Activées':'Désactivées'}** : quand un membre atteint un palier d’avertissements, NexGuard le sanctionne tout seul.`,
+   '',...a.steps.map(st=>`• ${stepText(st)}`),
+   '',`Les avertissements comptent pendant **${a.expiryDays?`${a.expiryDays} jours`:'toujours'}**.`,
+   'Le membre est prévenu en privé, la sanction est notée dans les cas et le salon des journaux.',
+   'Le propriétaire, les administrateurs et le rôle du staff ne sont jamais sanctionnés automatiquement.',
+   'Compte : `/warn`, AutoMod et les avertissements donnés dans les tickets.'].join('\n'));
+  rows.push(new ActionRowBuilder().addComponents(tg(s,'autosanctions'),
+   new ButtonBuilder().setCustomId('ngcfg:modal:sanctions').setEmoji('✏️').setLabel('Modifier les paliers').setStyle(ButtonStyle.Primary),
+   new ButtonBuilder().setCustomId('ngcfg:page:moderation').setEmoji('⬅️').setLabel('Retour').setStyle(ButtonStyle.Secondary)));
  }
  else if(page==='tickets2'){
   const faq=s.ticketFaq||[];
@@ -251,6 +269,13 @@ export function modalFor(name,s){
    input('seuil','Seuil anti-nuke en 60 s (2 à 20)',p.antinuke?.threshold||3,{max:2}),
    input('arrivees','Raid auto : nombre d’arrivées (3 à 50)',p.raidAuto?.joins||8,{max:2}),
    input('secondes','Raid auto : en combien de secondes (5-120)',p.raidAuto?.seconds||15,{max:3}));
+ if(name==='sanctions'){const a=sanctionSettings(s);return new ModalBuilder().setCustomId('ngcfg:submit:sanctions').setTitle('Paliers des sanctions')
+  .addComponents(
+   input('p1','Palier 1 (ex. : 3 exclusion 1h)',stepInput(a.steps[0]),{max:40}),
+   input('p2','Palier 2 (ex. : 5 exclusion 1j)',stepInput(a.steps[1]),{max:40}),
+   input('p3','Palier 3 (ex. : 7 expulsion)',stepInput(a.steps[2]),{max:40}),
+   input('p4','Palier 4 (ex. : 10 ban) — facultatif',stepInput(a.steps[3]),{max:40}),
+   input('exp','Avertissements valables (jours, 0=toujours)',a.expiryDays,{max:3}));}
  if(name==='faq')return new ModalBuilder().setCustomId('ngcfg:submit:faq').setTitle('Nouvelle réponse FAQ')
   .addComponents(
    input('keys','Mots-clés séparés par des virgules','',{max:300,placeholder:'remboursement, rembourser, paiement'}),
@@ -334,6 +359,14 @@ export async function handleServerSettings(i){
    const changes=applyModNumbers(s,{mentions:f('mentions'),jours:f('jours'),seuil:f('seuil'),arrivees:f('arrivees'),secondes:f('secondes')});save();
    if(changes.length)await logChange(i.guild,s,i.user,changes.join(', '));
    await show(i,view(i.guild,s,'moderation',changes.length?'✅ Seuils enregistrés.':'Aucun nombre valide : rien n’a changé.'));return true;
+  }
+  if(a==='sanctions'){
+   const {steps,errors}=buildSteps(['p1','p2','p3','p4'].map(f));
+   if(errors.length){await show(i,view(i.guild,s,'sanctions',`⛔ Rien n’a changé :\n${errors.slice(0,4).join('\n')}`));return true;}
+   if(!steps.length){await show(i,view(i.guild,s,'sanctions','⛔ Il faut au moins un palier.'));return true;}
+   const cfg=s.config.autoSanctions??={};cfg.steps=steps;const d=clampInt(f('exp'),0,365);if(d!==null)cfg.expiryDays=d;save();
+   await logChange(i.guild,s,i.user,`paliers des sanctions automatiques : ${steps.map(stepText).join(' ; ')}`);
+   await show(i,view(i.guild,s,'sanctions',`✅ Paliers enregistrés.${cfg.on?'':' Pense à activer les sanctions automatiques.'}`));return true;
   }
   if(a==='faq'){
    const r=addFaq(s,{keys:f('keys'),title:f('title'),answer:f('answer')});if(r.ok)save();

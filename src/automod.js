@@ -1,5 +1,6 @@
 import {SlashCommandBuilder,PermissionFlagsBits,MessageFlags} from 'discord.js';
 import {getGuild,save} from './store.js';
+import {onWarning} from './auto-sanctions.js';
 const ep={flags:MessageFlags.Ephemeral};
 export const automodJSON=[new SlashCommandBuilder().setName('automod').setDescription('Configurer la modération automatique NexGuard').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
 .addSubcommand(s=>s.setName('activer').setDescription('Activer les filtres de liens et insultes'))
@@ -23,7 +24,8 @@ export async function moderateMessage(m){if(!m.guild||m.author.bot||!m.member)re
  try{await m.delete();}catch(e){console.warn('AutoMod suppression impossible:',e.message);return false;}
  s.warnings??={};s.warnings[m.author.id]??=[];s.warnings[m.author.id].push({reason:'AutoMod : '+v.reason,date:Date.now(),moderator:'NexGuard'});save();
  await m.author.send(`🛡️ NexGuard : avertissement sur **${m.guild.name}**. Motif : ${v.reason}. Contacte le staff de ce serveur si tu souhaites contester.`).catch(()=>{});
- const id=s.config.logs;if(id){const c=await m.guild.channels.fetch(id).catch(()=>null);await c?.send?.({content:`🛡️ AutoMod : avertissement de <@${m.author.id}> — ${v.reason} dans <#${m.channelId}>.`,allowedMentions:{parse:[]}}).catch(()=>{});}return true;
+ const id=s.config.logs;if(id){const c=await m.guild.channels.fetch(id).catch(()=>null);await c?.send?.({content:`🛡️ AutoMod : avertissement de <@${m.author.id}> — ${v.reason} dans <#${m.channelId}>.`,allowedMentions:{parse:[]}}).catch(()=>{});}
+ await onWarning(m.guild,m.author.id).catch(e=>console.error('Sanction auto:',e.message));return true;
 }
 export async function handleAutomod(i){if(!i.isChatInputCommand()||i.commandName!=='automod')return false;
  if(!i.inGuild()||!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)){await i.reply({content:'Permissions insuffisantes.',...ep});return true;}
