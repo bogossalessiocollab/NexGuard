@@ -1,7 +1,7 @@
 // V33.8 — Kit « Studio Roblox » : complète un serveur de studio en quelques salons, sans rien supprimer.
 // Rôles « Règlement accepté » et « Joueur·euse », bouton d'acceptation du règlement, signature de la charte
 // par les développeurs, support par tickets configuré, espace staff et journaux, salons utiles au développement.
-import {ChannelType,PermissionFlagsBits as P,ActionRowBuilder,ButtonBuilder,ButtonStyle,EmbedBuilder,ModalBuilder,TextInputBuilder,TextInputStyle,MessageFlags} from 'discord.js';
+import {ChannelType,PermissionFlagsBits as P,ActionRowBuilder,ButtonBuilder,ButtonStyle,EmbedBuilder,ModalBuilder,TextInputBuilder,TextInputStyle,MessageFlags,RoleSelectMenuBuilder} from 'discord.js';
 import {getGuild,save} from './store.js';
 import {tierOf} from './roles-organizer.js';
 import {snapshotGuild} from './security-v30.js';
@@ -160,6 +160,48 @@ export async function applyKit(guild){
  return {ok:done.length>0,done,errors};
 }
 
+// ---------- Validation des signatures par les fondateurs et gérants ----------
+export function signComponents(uid,roles=[]){
+ const sel=new RoleSelectMenuBuilder().setCustomId(`ngrule:signroles:${uid}`).setPlaceholder('Rôles Discord à donner si la signature est acceptée').setMinValues(0).setMaxValues(5);
+ if(roles.length)sel.setDefaultRoles(...roles);
+ return [new ActionRowBuilder().addComponents(sel),new ActionRowBuilder().addComponents(
+  new ButtonBuilder().setCustomId(`ngrule:signok:${uid}`).setEmoji('✅').setLabel('Accepter').setStyle(ButtonStyle.Success),
+  new ButtonBuilder().setCustomId(`ngrule:signno:${uid}`).setEmoji('❌').setLabel('Refuser').setStyle(ButtonStyle.Danger))];
+}
+/** Seuls les fondateurs, les gérants (ou les administrateurs) valident une signature. */
+export function canReview(i){
+ if(i.user?.id===i.guild?.ownerId||i.memberPermissions?.has?.(P.Administrator)||i.memberPermissions?.has?.(P.ManageGuild))return true;
+ return [...(i.member?.roles?.cache?.values?.()||[])].some(r=>{const t=tierOf(r.name);return t===0||t===1;});
+}
+/** Vérifie qu'un rôle peut être donné sans risque. Renvoie un texte d'erreur ou ''. */
+export function roleProblem(role,me,clicker,isOwner){
+ if(!role)return 'rôle introuvable';
+ if(role.managed)return `${role.name} est géré par un bot`;
+ if(role.permissions?.has?.(P.Administrator))return `${role.name} est un rôle administrateur`;
+ if((me?.roles?.highest?.position??0)<=role.position)return `${role.name} est au-dessus du rôle de NexGuard`;
+ if(!isOwner&&(clicker?.roles?.highest?.position??0)<=role.position)return `${role.name} est au-dessus de ton propre rôle`;
+ return '';
+}
+async function decideSignature(i,uid,accept,reason=''){
+ const s=getGuild(i.guildId);const sig=s.charterSignatures?.[uid];
+ if(!sig){await i.reply({content:'Signature introuvable.',...E});return;}
+ if(sig.status&&sig.status!=='pending'){await i.reply({content:`Cette signature a déjà été ${sig.status==='accepted'?'acceptée':'refusée'}.`,...E});return;}
+ const member=await i.guild.members.fetch(uid).catch(()=>null);
+ let given=[],problems=[];
+ if(accept){
+  if(!member){await i.reply({content:'⚠️ Cette personne n’est plus sur le serveur.',...E});return;}
+  for(const id of sig.roles||[]){const r=i.guild.roles.cache.get(id);const p=roleProblem(r,i.guild.members.me,i.member,i.user.id===i.guild.ownerId);if(p)problems.push(p);else given.push(id);}
+  if(given.length){const ok=await member.roles.add(given,`Charte signée — acceptée par ${i.user.tag}`).then(()=>true).catch(()=>false);if(!ok){problems.push('Discord a refusé d’ajouter les rôles');given=[];}}
+ }
+ sig.status=accept?'accepted':'refused';sig.by=i.user.id;sig.decidedAt=Date.now();if(reason)sig.reason=reason.slice(0,300);save();
+ const base=i.message?.embeds?.[0];const data=base?.data||base?.toJSON?.()||{};
+ const embed=new EmbedBuilder(data);
+ const fields=(data.fields||[]).filter(f=>f.name!=='Décision');
+ embed.setFields(...fields,{name:'Décision',value:(accept?`✅ **Acceptée** par <@${i.user.id}>${given.length?` — rôles donnés : ${given.map(r=>`<@&${r}>`).join(', ')}`:' — aucun rôle donné'}`:`❌ **Refusée** par <@${i.user.id}>${reason?`\nRaison : ${reason.slice(0,300)}`:''}`)+(problems.length?`\n⚠️ ${problems.join(' ; ').slice(0,400)}`:'')+(accept?'\n🎮 Pense au rôle dans le **groupe Roblox**.':'')}).setColor(accept?0x2ecc71:0xe74c3c);
+ await i.update({embeds:[embed],components:[]});
+ await member?.send?.(accept?`✅ Ta signature de la charte sur **${i.guild.name}** a été **acceptée**. Bienvenue dans l’équipe de développement !${given.length?' Tes rôles Discord ont été ajoutés.':''} Ton rôle dans le groupe Roblox sera donné par un fondateur ou un gérant.`:`❌ Ta signature de la charte sur **${i.guild.name}** n’a pas été acceptée.${reason?` Raison : ${reason.slice(0,300)}`:''}`).catch(()=>{});
+}
+
 // ---------- Boutons du règlement ----------
 export async function handleRulesButtons(i){
  const id=String(i.customId||'');if(!id.startsWith('ngrule:'))return false;
@@ -180,6 +222,14 @@ export async function handleRulesButtons(i){
     field('engage','Écris : Je m’engage à respecter la charte',60,TextInputStyle.Short,'Je m’engage à respecter la charte')));
   return true;
  }
+ if(/^ngrule:(signroles|signok|signno|signnosubmit):/.test(id)){
+  const [,kind,uid]=id.split(':');
+  if(!canReview(i)){await i.reply({content:'⛔ Seuls les fondateurs et les gérants peuvent valider une signature.',...E});return true;}
+  if(kind==='signroles'){const sig=s.charterSignatures?.[uid];if(sig){sig.roles=(i.values||[]).slice(0,5);save();}await i.deferUpdate();return true;}
+  if(kind==='signok'){await decideSignature(i,uid,true);return true;}
+  if(kind==='signno'){await i.showModal(new ModalBuilder().setCustomId(`ngrule:signnosubmit:${uid}`).setTitle('Refuser la signature').addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('reason').setLabel('Raison (envoyée en privé, facultatif)').setStyle(TextInputStyle.Paragraph).setRequired(false).setMaxLength(300))));return true;}
+  if(kind==='signnosubmit'){let r='';try{r=i.fields.getTextInputValue('reason').trim();}catch{}await decideSignature(i,uid,false,r);return true;}
+ }
  if(id==='ngrule:signsubmit'){
   const v=k=>i.fields.getTextInputValue(k).trim();
   if(!norm(v('engage')).includes('je m engage a respecter la charte')){await i.reply({content:'✍️ Recopie exactement : « Je m’engage à respecter la charte ».',...E});return true;}
@@ -189,8 +239,11 @@ export async function handleRulesButtons(i){
   const e=new EmbedBuilder().setColor(0x8e44ad).setTitle('✍️ Charte de développement signée').setDescription([
    `**Discord** : <@${i.user.id}> (${i.user.tag})`,`**Roblox** : ${v('roblox')}`,`**Projet** : ${v('game')}`,'',
    `Je soussigné(e) **${v('roblox')}** (Discord : ${i.user.tag}) déclare avoir lu, compris et accepté sans réserve la Charte Officielle de Développement de **${i.guild.name}** pour le projet **${v('game')}**.`].join('\n').slice(0,4000)).setTimestamp();
-  await c?.send?.({embeds:[e],allowedMentions:{parse:[]}}).catch(()=>{});
-  await i.reply({content:'✍️ Signature enregistrée et envoyée aux fondateurs et gérants. Ils te donneront ton rôle de développeur après validation.',...E});
+  const devRole=[...(i.guild.roles?.cache?.values?.()||[])].find(r=>!r.managed&&tierOf(r.name)===2);
+  s.charterSignatures[i.user.id].roles=devRole?[devRole.id]:[];s.charterSignatures[i.user.id].status='pending';save();
+  e.addFields({name:'Décision',value:'⏳ En attente — choisis les rôles à donner, puis **Accepter** ou **Refuser**.\n🎮 Le rôle dans le **groupe Roblox** reste à donner par un fondateur ou un gérant.'});
+  await c?.send?.({embeds:[e],components:signComponents(i.user.id,s.charterSignatures[i.user.id].roles),allowedMentions:{parse:[]}}).catch(()=>{});
+  await i.reply({content:'✍️ Signature enregistrée et envoyée aux fondateurs et gérants. Tu recevras un message privé dès qu’elle sera acceptée.',...E});
   return true;
  }
  return false;

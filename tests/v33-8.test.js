@@ -46,3 +46,31 @@ test('V33.8 : signature de la charte',async()=>{
 });
 
 test('V33.8.1 : kit réservé au serveur partenaire',async()=>{const {g}=nocturn();g.id='999';const r=await applyKit(g);assert.equal(r.ok,false);assert.match(r.error,/réservé/);});
+import {canReview,roleProblem} from '../src/studio-kit.js';
+test('V33.9 : validation de la signature par les fondateurs et gérants',async()=>{
+ const GID='1582134123793752236';const s=getGuild(GID);s.config={};
+ const dev={id:'rdev',name:'💻 Développeur',position:3,managed:false,permissions:{has:()=>false}};
+ const roles=new Map([['rdev',dev],['rg',{id:'rg',name:'Gérant',position:8}]]);
+ const added=[];const dms=[];const member={id:'U',roles:{add:async r=>{added.push(...r);}},send:async t=>dms.push(t)};
+ const posted=[];const staffChan={id:'st',type:0,name:'💼・staff',send:async p=>{posted.push(p);return {};}};
+ const guild={id:GID,name:'NOCTURN',ownerId:'own',roles:{cache:roles},channels:{cache:new Map([['st',staffChan]]),fetch:async()=>staffChan},members:{me:{roles:{highest:{position:6}}},fetch:async()=>member}};
+ const vals={roblox:'Alex_RBX',game:'Projet X',engage:'Je m’engage à respecter la charte'};let msg='';
+ await handleRulesButtons({customId:'ngrule:signsubmit',guildId:GID,guild,user:{id:'U',tag:'alex'},fields:{getTextInputValue:k=>vals[k]},reply:async p=>{msg=p.content;}});
+ assert.equal(posted.length,1);assert.deepEqual(s.charterSignatures.U.roles,['rdev']);assert.equal(s.charterSignatures.U.status,'pending');
+ // un simple membre ne peut pas valider
+ let deny='';await handleRulesButtons({customId:'ngrule:signok:U',guildId:GID,guild,user:{id:'X'},memberPermissions:{has:()=>false},member:{roles:{cache:new Map([['m',{name:'Membre'}]])}},reply:async p=>{deny=p.content;}});
+ assert.match(deny,/fondateurs/);assert.equal(added.length,0);
+ // un gérant accepte
+ let upd=null;const gerant={roles:{cache:new Map([['rg',roles.get('rg')]]),highest:{position:8}}};
+ await handleRulesButtons({customId:'ngrule:signok:U',guildId:GID,guild,user:{id:'G',tag:'gerant'},memberPermissions:{has:()=>false},member:gerant,message:{embeds:[{}]},update:async p=>{upd=p;},reply:async p=>{msg=p.content;}});
+ assert.deepEqual(added,['rdev']);assert.equal(s.charterSignatures.U.status,'accepted');assert.deepEqual(upd.components,[]);assert.match(dms[0],/acceptée/);
+ // pas de double décision
+ await handleRulesButtons({customId:'ngrule:signok:U',guildId:GID,guild,user:{id:'G'},memberPermissions:{has:()=>false},member:gerant,reply:async p=>{msg=p.content;}});assert.match(msg,/déjà/);
+});
+test('V33.9 : rôles dangereux refusés',()=>{
+ const me={roles:{highest:{position:5}}},cl={roles:{highest:{position:9}}};
+ assert.match(roleProblem({name:'Admin',position:2,permissions:{has:()=>true}},me,cl,false),/administrateur/);
+ assert.match(roleProblem({name:'Haut',position:7,permissions:{has:()=>false}},me,cl,false),/NexGuard/);
+ assert.equal(roleProblem({name:'Dev',position:2,permissions:{has:()=>false}},me,cl,false),'');
+ assert.equal(canReview({user:{id:'o'},guild:{ownerId:'o'}}),true);
+});
