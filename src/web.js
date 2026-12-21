@@ -133,7 +133,7 @@ export function createWebServer(client){
    if(path==='/api/login'){
     if(!process.env.DISCORD_CLIENT_SECRET)return send(res,503,'La connexion n’est pas encore configurée (secret client manquant).');
     const state=randomBytes(16).toString('hex');oauthStates.set(state,Date.now()+600000);
-    const q=new URLSearchParams({client_id:CLIENT_ID,response_type:'code',scope:'identify guilds',redirect_uri:`${WEB_URL}/api/callback`,state,prompt:'none'});
+    const q=new URLSearchParams({client_id:CLIENT_ID,response_type:'code',scope:'identify guilds',redirect_uri:`${WEB_URL}/api/callback`,state,prompt:url.searchParams.get('compte')?'consent':'none'});
     return redirect(res,`https://discord.com/oauth2/authorize?${q}`,{'Set-Cookie':cookie('ng_state',state,600)});
    }
    if(path==='/api/callback'){
@@ -142,15 +142,16 @@ export function createWebServer(client){
     if(!code||!state||!cs||cs.length!==state.length||!timingSafeEqual(Buffer.from(cs),Buffer.from(state))||!exp||exp<Date.now())return redirect(res,`${WEB_URL}/dashboard/?erreur=connexion`);
     const tok=await exchangeCode(code);
     const user=await discord('/users/@me',tok.access_token);const guilds=await discord('/users/@me/guilds',tok.access_token);
+    console.log(`[NexGuard] Tableau de bord : connexion de ${user.username} (${guilds.length} serveurs, ${guilds.filter(canManageFromOAuth).length} gérables).`);
     const token=randomBytes(32).toString('base64url');
-    sessions.set(sha(token),{user:{id:user.id,name:user.global_name||user.username,avatar:user.avatar},guilds:guilds.filter(canManageFromOAuth).map(g=>({id:g.id,name:g.name,icon:g.icon})),exp:Date.now()+SESSION_MS});saveSessions();
+    sessions.set(sha(token),{user:{id:user.id,name:user.global_name||user.username,avatar:user.avatar},guilds:guilds.filter(canManageFromOAuth).map(g=>({id:g.id,name:g.name,icon:g.icon})),totalGuilds:guilds.length,exp:Date.now()+SESSION_MS});saveSessions();
     return redirect(res,`${WEB_URL}/dashboard/`,{'Set-Cookie':[cookie('ng_session',token,SESSION_MS/1000),cookie('ng_state','',0)]});
    }
    const sess=sessionOf(req);
    if(path==='/api/logout'){if(req.method!=='POST')return send(res,405,{error:'POST attendu'});const t=parseCookies(req.headers.cookie).ng_session;if(t){sessions.delete(sha(t));saveSessions();}return send(res,200,{ok:true},{'Set-Cookie':cookie('ng_session','',0)});}
    if(!sess)return send(res,401,{error:'Connecte-toi avec Discord.'});
    if(path==='/api/me'){
-    return send(res,200,{user:sess.user,guilds:sess.guilds.map(g=>({...g,bot:client.guilds.cache.has(g.id)})),invite:`https://discord.com/oauth2/authorize?client_id=${CLIENT_ID}`});
+    return send(res,200,{user:sess.user,totalGuilds:sess.totalGuilds??null,guilds:sess.guilds.map(g=>({...g,bot:client.guilds.cache.has(g.id)})),invite:`https://discord.com/oauth2/authorize?client_id=${CLIENT_ID}`});
    }
    const m=path.match(/^\/api\/guilds\/(\d{15,22})(?:\/(settings|logs))?$/);
    if(!m)return send(res,404,{error:'Introuvable'});

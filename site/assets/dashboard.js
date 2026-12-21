@@ -41,8 +41,14 @@ function loginView(){
 async function serversView(me){
  clear();
  const manageable=me.guilds;
- app.append(el('h1',{text:'Mes serveurs'}),el('p',{class:'muted',text:'Serveurs où tu as la permission « Gérer le serveur ».'}));
- if(!manageable.length){app.append(el('div',{class:'msg err',text:'Aucun serveur à gérer avec ce compte Discord.'}));return;}
+ app.append(el('h1',{text:'Mes serveurs'}),el('p',{class:'muted'},'Connecté avec le compte Discord ',el('b',{text:me.user.name}),'. Serveurs où tu as la permission « Gérer le serveur ».'));
+ if(!manageable.length){
+  app.append(el('div',{class:'msg err'},
+   el('p',{style:'margin:0 0 8px',text:`Aucun serveur à gérer avec le compte « ${me.user.name} »${me.totalGuilds!=null?` (Discord a trouvé ${me.totalGuilds} serveur(s), mais tu n’as « Gérer le serveur » sur aucun)`:''}.`}),
+   el('p',{style:'margin:0',text:'Ce n’est pas le bon compte ? Dans ce navigateur, ouvre discord.com, déconnecte-toi, connecte-toi avec le bon compte, puis reviens ici et appuie sur « Changer de compte ».'})),
+   el('button',{class:'btn',onclick:async()=>{await api('/logout',{method:'POST'}).catch(()=>{});location.href='/api/login?compte=1';}},'Changer de compte'));
+  return;
+ }
  const list=el('div',{class:'servers'});
  for(const g of [...manageable].sort((a,b)=>(b.bot-a.bot)||a.name.localeCompare(b.name))){
   const pic=iconUrl(g)?el('img',{src:iconUrl(g),alt:''}):el('div',{class:'ph',text:initials(g.name)});
