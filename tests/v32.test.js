@@ -34,3 +34,4 @@ test('V32.0.1 : aucun identifiant de bouton en double dans le panneau',async()=>
   assert.deepEqual(ids.filter((x,k)=>ids.indexOf(x)!==k),[],p);
  }
 });
+test('V32.1 : message pendant l’installation',async()=>{const m=await import('../src/auto-update.js');assert.equal(m.isUpdating(),false);assert.match(m.UPDATING_MESSAGE,/Installation de la mise à jour/);assert.ok(m.UPDATING_MESSAGE.length<2000);});

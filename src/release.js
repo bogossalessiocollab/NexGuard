@@ -1,5 +1,5 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='32.0.0';
+export const VERSION='32.1.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
@@ -50,6 +50,11 @@ export const UPCOMING=[
  ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'32.1.0',title:'Mises à jour plus rapides et sans coupure',changes:[
+  '🔄 Pendant l’installation d’une mise à jour, les commandes répondent « Installation de la mise à jour… » au lieu d’une erreur',
+  '⚡ La nouvelle version est téléchargée pendant que NexGuard tourne : le redémarrage ne prend que quelques secondes',
+  '⏱️ NexGuard vérifie les nouvelles versions toutes les 2 minutes',
+  '🛠️ Correctif : boutons Retour du panneau /config (Sanctions auto et Plus d’options des tickets)']},
  {version:'32.0.0',title:'Sanctions automatiques',changes:[
   '⚖️ Les avertissements se transforment tout seuls en sanctions : par défaut 3 = exclusion 1 h, 5 = exclusion 1 jour, 7 = expulsion',
   '✏️ Jusqu’à 4 paliers réglables par serveur (exclusion avec durée, expulsion ou bannissement)',

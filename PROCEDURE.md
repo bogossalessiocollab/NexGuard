@@ -27,7 +27,7 @@ Permissions du bot : Voir les salons, Envoyer des messages, Gérer les messages,
 - Serveur « NexGuard » #65e6f883 (FREE-EU-RO-39), image nodejs_22, démarrage par `index.js` à la racine.
 - À chaque démarrage, `index.js` récupère la dernière version de https://github.com/bogossalessiocollab/NexGuard (branche main), lance `npm install`, puis démarre `src/index.js`.
 - `.env` (token), `data/` (données des serveurs) et `node_modules` ne sont jamais modifiés par la mise à jour.
-- Publier une mise à jour : pousser sur main. Depuis la V30, le bot vérifie GitHub toutes les 10 minutes et redémarre tout seul pour installer la nouvelle version (src/auto-update.js). Le patch note (src/release.js) est publié automatiquement sur tous les serveurs.
+- Publier une mise à jour : pousser sur main. Depuis la V30, le bot vérifie GitHub toutes les 2 minutes et redémarre tout seul pour installer la nouvelle version (src/auto-update.js). Le patch note (src/release.js) est publié automatiquement sur tous les serveurs.
 - En cas de besoin, « Redémarrer » sur wispbyte.com fait la même chose immédiatement (possible depuis un téléphone).
 - Couper la mise à jour automatique : ajouter `NEXGUARD_AUTO_UPDATE=0` dans Configuration → Environnement.
 - Sauvegardes : data/archive-*.tar.gz (créée avant la V21). Faire « Compresser » sur data/ avant chaque grosse mise à jour.
