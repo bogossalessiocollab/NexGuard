@@ -14,7 +14,7 @@ test('V32 : lecture des paliers',()=>{
 });
 test('V32 : expiration des avertissements',()=>{const now=1e12;const l=[{at:now-40*86400e3},{date:now-2*86400e3},{at:now}];assert.equal(countWarnings(l,30,now),2);assert.equal(countWarnings(l,0,now),3);});
 test('V32 : désactivé par défaut, sanction au palier exact, staff épargné',async()=>{
- const s=getGuild('SAN');assert.equal(settings(s).on,false);
+ const s=getGuild('SAN');s.config??={};delete s.config.autoSanctions;assert.equal(settings(s).on,false);
  const calls=[];const member={id:'M',moderatable:true,kickable:true,bannable:true,permissions:{has:()=>false},roles:{cache:new Map()},send:async()=>{},timeout:async ms=>calls.push('timeout '+ms),kick:async()=>calls.push('kick')};
  const guild={id:'SAN',ownerId:'O',members:{fetch:async()=>member,ban:async()=>calls.push('ban')},channels:{fetch:async()=>null}};
  s.warnings={M:[{at:Date.now()}]};assert.equal(await onWarning(guild,'M'),'');
@@ -25,4 +25,12 @@ test('V32 : désactivé par défaut, sanction au palier exact, staff épargné',
  assert.deepEqual(calls,['timeout 3600000','kick']);
  member.permissions={has:()=>true};s.warnings.M=[1,2,3].map(()=>({at:Date.now()}));assert.match(await onWarning(guild,'M'),/staff/);assert.equal(calls.length,2);
  member.permissions={has:()=>false};member.moderatable=false;assert.match(await onWarning(guild,'M'),/permission/);
+});
+test('V32.0.1 : aucun identifiant de bouton en double dans le panneau',async()=>{
+ const {view}=await import('../src/server-settings.js');
+ const s={config:{},protection:{},ticketFaq:[{id:'a',keys:['x'],title:'T'}]};
+ for(const p of ['accueil','bienvenue','moderation','sanctions','tickets','tickets2','economie']){
+  const ids=view(null,s,p).components.flatMap(r=>(r.toJSON?r.toJSON():r).components||[]).map(c=>c.customId||c.custom_id).filter(Boolean);
+  assert.deepEqual(ids.filter((x,k)=>ids.indexOf(x)!==k),[],p);
+ }
 });

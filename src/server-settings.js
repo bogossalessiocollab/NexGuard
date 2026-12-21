@@ -206,7 +206,7 @@ export function view(guild,s,page='accueil',notice=''){
    'Compte : `/warn`, AutoMod et les avertissements donnés dans les tickets.'].join('\n'));
   rows.push(new ActionRowBuilder().addComponents(tg(s,'autosanctions'),
    new ButtonBuilder().setCustomId('ngcfg:modal:sanctions').setEmoji('✏️').setLabel('Modifier les paliers').setStyle(ButtonStyle.Primary),
-   new ButtonBuilder().setCustomId('ngcfg:page:moderation').setEmoji('⬅️').setLabel('Retour').setStyle(ButtonStyle.Secondary)));
+   new ButtonBuilder().setCustomId('ngcfg:page:moderation:back').setEmoji('⬅️').setLabel('Retour').setStyle(ButtonStyle.Secondary)));
  }
  else if(page==='tickets2'){
   const faq=s.ticketFaq||[];
@@ -218,7 +218,7 @@ export function view(guild,s,page='accueil',notice=''){
    ...(faq.length?faq.map(x=>`• **${x.title}** — ${x.keys.slice(0,5).join(', ')} · proposée ${x.used||0} fois, utile ${x.solved||0} fois`):['Aucune pour l’instant. Ajoute la première avec le bouton ➕.'])].join('\n').slice(0,4000));
   rows.push(new ActionRowBuilder().addComponents(['ping','dmtranscript','faq'].map(k=>tg(s,k))),
    new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ngcfg:modal:faq').setEmoji('➕').setLabel('Ajouter une réponse FAQ').setStyle(ButtonStyle.Primary).setDisabled(faq.length>=FAQ_MAX),
-    new ButtonBuilder().setCustomId('ngcfg:page:tickets').setEmoji('⬅️').setLabel('Retour aux tickets').setStyle(ButtonStyle.Secondary)));
+    new ButtonBuilder().setCustomId('ngcfg:page:tickets:back').setEmoji('⬅️').setLabel('Retour aux tickets').setStyle(ButtonStyle.Secondary)));
   if(faq.length)rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId('ngcfg:faqdel').setPlaceholder('🗑️ Supprimer une réponse FAQ…').addOptions(faq.slice(0,25).map(x=>({label:x.title.slice(0,100),value:x.id,description:x.keys.join(', ').slice(0,100)})))));
  }
  else if(page==='economie'){
