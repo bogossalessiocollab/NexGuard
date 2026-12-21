@@ -25,7 +25,7 @@ Le propriétaire du bot (Alessio, BGYT INC GAME STUDIO™) parle français : tou
    - Limites Discord : 5 rangées × 5 boutons, **jamais deux boutons avec le même `customId` dans un message**,
      libellés ≤ 80, titres de fenêtre ≤ 45, champs de fenêtre ≤ 45 caractères, encadré ≤ 4096, message ≤ 2000.
    - Toute action sur un serveur vérifie les permissions de NexGuard et les permissions de l'utilisateur.
-   - Préfixes d'identifiants déjà pris : `ng:`, `ngcfg:`, `ngadm:`, `ngfaq:`, `vf:`. En choisir un nouveau.
+   - Préfixes d’identifiants déjà pris : `ng:`, `ngcfg:`, `ngadm:`, `ngfaq:`, `ngex:`, `vf:`. En choisir un nouveau.
    - Les réglages d'un serveur vivent dans `getGuild(id)` (`src/store.js`) et sont sauvegardés avec `save()`.
    - Tâches régulières : les ajouter à la boucle de 60 s dans `src/index.js`.
    - Serveurs partenaires (officiel 1500230360448106747, partenaire 1582134123793752236) : `src/exclusive.js`.

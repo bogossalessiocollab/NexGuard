@@ -1,5 +1,5 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='33.5.0';
+export const VERSION='33.6.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
@@ -45,6 +45,13 @@ export const UPCOMING=[
  ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'33.6.0',title:'Programme partenaire : outils de collaboration',changes:[
+  '🚫 Bannissements partagés entre serveurs partenaires : alerte avec bouton « Bannir aussi ici » ou bannissement automatique',
+  '⚠️ Alerte quand une personne bannie chez un partenaire rejoint le serveur',
+  '🌉 Pont entre staffs : un salon relié dont les messages sont recopiés chez le partenaire',
+  '🤝 Rôle automatique pour les membres présents sur les deux serveurs',
+  '🔎 Vérification croisée d’un membre et sauvegarde automatique quotidienne des rôles et salons',
+  '💎 Réservé aux serveurs partenaires de BGYT INC GAME STUDIO™']},
  {version:'33.5.0',title:'Programme partenaire NexGuard',changes:[
   '💎 Fonctions exclusives réservées au serveur officiel et aux serveurs partenaires de NexGuard',
   '🌐 Annonces croisées : une même annonce publiée sur les serveurs partenaires en une commande',
