@@ -1,0 +1,2 @@
+# L'API du tableau de bord est servie par le bot NexGuard (hébergé sur Wispbyte).
+/api/*  http://78.154.103.44:12370/api/:splat  200!

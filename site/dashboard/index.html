@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tableau de bord — NexGuard</title>
+<meta name="description" content="Règle NexGuard sur ton serveur Discord depuis le site : salons, rôles, sécurité, tickets, économie, statistiques et journaux.">
+<link rel="canonical" href="https://nexguard-bot.netlify.app/dashboard/">
+<meta name="theme-color" content="#0a1f52">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+ <a class="brand" href="/"><img src="/logo-256.png" alt="Logo NexGuard" width="36" height="36">NexGuard</a>
+ <nav class="links">
+  <a class="hide-m" href="/">Accueil</a>
+  <a class="hide-m" href="/dashboard/">Mes serveurs</a>
+  <span id="who" class="muted hide-m"></span>
+  <button id="logout" class="btn ghost small" hidden>Se déconnecter</button>
+ </nav>
+</div></header>
+<main class="wrap dash" id="app">
+ <p class="muted">Chargement…</p>
+</main>
+<noscript><p class="wrap">Le tableau de bord a besoin de JavaScript.</p></noscript>
+<footer><div class="wrap">
+ <span>© 2026 BGYT INC GAME STUDIO™ • NexGuard — non affilié à Discord Inc.</span>
+ <span><a href="/confidentialite">Confidentialité</a> · <a href="https://discord.gg/ZaFAB3CyTa">Support</a></span>
+</div></footer>
+<script src="/assets/dashboard.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="70%">
+      <stop offset="0" stop-color="#123a8c"/>
+      <stop offset="0.55" stop-color="#0a1f52"/>
+      <stop offset="1" stop-color="#050d24"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7fd4ff"/>
+      <stop offset="0.5" stop-color="#2f8bff"/>
+      <stop offset="1" stop-color="#1a3fd6"/>
+    </linearGradient>
+    <linearGradient id="inner" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0f2a66"/>
+      <stop offset="1" stop-color="#071534"/>
+    </linearGradient>
+    <linearGradient id="letter" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.45" stop-color="#bfe8ff"/>
+      <stop offset="1" stop-color="#4fb3ff"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="18" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="softglow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <!-- anneau discret -->
+  <circle cx="512" cy="512" r="440" fill="none" stroke="#2f8bff" stroke-opacity="0.18" stroke-width="6"/>
+  <circle cx="512" cy="512" r="470" fill="none" stroke="#7fd4ff" stroke-opacity="0.08" stroke-width="2"/>
+
+  <!-- bouclier -->
+  <g filter="url(#glow)">
+    <path d="M512 150 L800 250 C806 520 730 720 512 880 C294 720 218 520 224 250 Z" fill="url(#rim)"/>
+  </g>
+  <path d="M512 190 L764 278 C768 512 702 690 512 834 C322 690 256 512 260 278 Z" fill="url(#inner)"/>
+  <!-- reflet -->
+  <path d="M512 190 L764 278 C766 360 760 420 748 470 C660 420 590 400 512 400 C434 400 364 420 276 470 C264 420 258 360 260 278 Z" fill="url(#shine)"/>
+
+  <!-- lettre N -->
+  <g filter="url(#softglow)">
+    <path d="M392 332 L462 332 L566 528 L566 332 L632 332 L632 668 L562 668 L458 472 L458 668 L392 668 Z" fill="url(#letter)"/>
+  </g>
+  <!-- petites encoches techno -->
+  <path d="M392 332 L432 332 L392 372 Z" fill="#0a1f52" opacity="0.9"/>
+  <path d="M632 668 L592 668 L632 628 Z" fill="#0a1f52" opacity="0.9"/>
+  <!-- étincelles -->
+  <g fill="#bfe8ff" filter="url(#softglow)">
+    <path d="M800 230 l8 22 l22 8 l-22 8 l-8 22 l-8 -22 l-22 -8 l22 -8 Z"/>
+    <path d="M250 760 l5 14 l14 5 l-14 5 l-5 14 l-5 -14 l-14 -5 l14 -5 Z" opacity="0.7"/>
+  </g>
+</svg>
