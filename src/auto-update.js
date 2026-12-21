@@ -44,10 +44,14 @@ export async function installUpdate(remote){
  writeFileSync('data/.fast-boot.json',JSON.stringify({hash:remote,at:Date.now()}));
 }
 
+export const MIN_UPTIME_S=180;
 export function startAutoUpdate(client,{everyMs=2*60000}={}){
  if(process.env.NEXGUARD_AUTO_UPDATE==='0')return null;
  const tick=async()=>{
   if(updating)return;
+  // Wispbyte ne relance pas un bot qui s'arrête deux fois en moins d'une minute environ (protection anti-boucle) :
+  // on attend donc au moins 3 minutes après un démarrage avant d'installer une nouvelle version.
+  if(process.uptime()<MIN_UPTIME_S)return;
   const r=await checkForUpdate().catch(()=>null);if(!r?.restart)return;
   updating=true;
   console.log(`[NexGuard] Nouvelle version sur GitHub (${r.remote.slice(0,7)}) : installation…`);
@@ -62,6 +66,6 @@ export function startAutoUpdate(client,{everyMs=2*60000}={}){
   process.exit(1);// code 1 : Wispbyte relance le bot sur la nouvelle version
  };
  const timer=setInterval(()=>tick().catch(()=>{}),everyMs);timer.unref?.();
- setTimeout(()=>tick().catch(()=>{}),30000).unref?.();
+ setTimeout(()=>tick().catch(()=>{}),(MIN_UPTIME_S+5)*1000).unref?.();
  return timer;
 }
