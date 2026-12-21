@@ -25,7 +25,7 @@ function panel(i){
  .addFields(
  {name:'🎮 Jeux',value:settings.games===false?'🔴 Désactivés':'🟢 Activés',inline:true},
  {name:'🪙 Économie',value:settings.economy===false?'🔴 Désactivée':'🟢 Activée',inline:true},
- {name:'⚙️ Commandes',value:'`/bump` 🌍 · `/automod` · `/ticketpanel` · `/updateannonces` · `/config` · `/changelog`'},
+ {name:'⚙️ Commandes',value:'`/config panneau` ⚙️ · `/bump` 🌍 · `/automod` · `/ticketpanel` · `/updateannonces` · `/config` · `/changelog`'},
  {name:'🔐 Crédit personnel',value:'Seul le compte autorisé peut utiliser `/admincredit` (XP et pièces).'}
  );
  const row=new ActionRowBuilder().addComponents(

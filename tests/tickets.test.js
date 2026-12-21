@@ -17,4 +17,4 @@ test('patch notes : salon configuré, système, puis #annonces/#général, puis 
  assert.deepEqual(rankAnnouncementChannels({updateAnnouncementsDisabled:true},{systemChannelId:'8'},ch),[]);});
 test('menu des outils : 25 actions maximum',async()=>{const src=(await import('node:fs')).readFileSync(new URL('../src/ticket-tools.js',import.meta.url),'utf8');const n=(src.slice(src.indexOf('const TOOLS=['),src.indexOf('];',src.indexOf('const TOOLS=['))).match(/\n \['/g)||[]).length;assert.ok(n>=21&&n<=25,String(n));});
 import {UPCOMING,VERSION} from '../src/release.js';
-test('V30 : les annonces à venir V25 et V26 sont livrées (liste vide)',()=>{assert.equal(UPCOMING.length,0);assert.equal(VERSION,'30.0.0');});
+test('V30 : les annonces à venir V25 et V26 sont livrées (liste vide)',()=>{assert.equal(UPCOMING.length,0);assert.equal(VERSION,'31.0.0');});

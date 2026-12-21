@@ -1,0 +1,311 @@
+// V31 — Réglages du serveur : /config panneau
+// Un panneau interactif (visible uniquement par l'administrateur) pour régler NexGuard
+// serveur par serveur, sans retenir de commandes : Bienvenue & rôles, Modération & sécurité,
+// Tickets, Économie & jeux. Chaque réglage modifie les mêmes valeurs que les commandes existantes.
+import {ActionRowBuilder,ButtonBuilder,ButtonStyle,ChannelSelectMenuBuilder,RoleSelectMenuBuilder,ChannelType,EmbedBuilder,ModalBuilder,TextInputBuilder,TextInputStyle,MessageFlags,PermissionFlagsBits as P} from 'discord.js';
+import {getGuild,save} from './store.js';
+
+const E={flags:MessageFlags.Ephemeral,allowedMentions:{parse:[]}};
+export const PAGES={
+ accueil:{emoji:'⚙️',label:'Accueil'},
+ bienvenue:{emoji:'👋',label:'Bienvenue & rôles'},
+ moderation:{emoji:'🛡️',label:'Modération & sécurité'},
+ tickets:{emoji:'🎫',label:'Tickets'},
+ economie:{emoji:'🪙',label:'Économie & jeux'}
+};
+const CHANNEL_KEYS={welcome:'bienvenue',goodbye:'bienvenue',logs:'moderation',ticketCategory:'tickets',ticketLogs:'tickets'};
+const ROLE_KEYS={autoRole:'bienvenue',staffRole:'tickets'};
+const TOGGLES={
+ antispam:{page:'moderation',label:'Anti-spam'},
+ antiraid:{page:'moderation',label:'Alerte anti-raid'},
+ automod:{page:'moderation',label:'AutoMod'},
+ antinuke:{page:'moderation',label:'Anti-nuke'},
+ raidauto:{page:'moderation',label:'Raid auto'},
+ invites:{page:'moderation',label:'Bloquer invitations'},
+ weekly:{page:'tickets',label:'Rapport du lundi'},
+ economie:{page:'economie',label:'Économie'},
+ jeux:{page:'economie',label:'Jeux'},
+ casino:{page:'economie',label:'Casino'},
+ fun:{page:'economie',label:'Fun'},
+ niveaux:{page:'economie',label:'Niveaux'}
+};
+export const LABELS={welcome:'salon de bienvenue',goodbye:'salon de départ',logs:'salon des journaux',ticketCategory:'catégorie des tickets',ticketLogs:'salon des journaux de tickets',autoRole:'rôle automatique',staffRole:'rôle du staff'};
+
+export const isCfgId=id=>typeof id==='string'&&id.startsWith('ngcfg:');
+const on=v=>v?'🟢':'🔴';
+const ch=id=>id?`<#${id}>`:'—';
+const rl=id=>id?`<@&${id}>`:'—';
+const clampInt=(v,min,max)=>{const n=Number.parseInt(String(v??'').trim(),10);return Number.isFinite(n)?Math.min(max,Math.max(min,n)):null;};
+
+/** Lit l'état d'un interrupteur. */
+export function getToggle(s,key){
+ const c=s.config??={},p=s.protection||{};
+ switch(key){
+  case 'antispam':return !!c.antispam;
+  case 'antiraid':return !!c.antiraid;
+  case 'automod':return !!c.autoModEnabled;
+  case 'antinuke':return !!p.antinuke?.on;
+  case 'raidauto':return !!p.raidAuto?.on;
+  case 'invites':return !!p.blockInvites;
+  case 'weekly':return !c.weeklyReportOff;
+  case 'economie':return s.modules?.economie!==false&&s.features?.economy!==false;
+  case 'jeux':return s.modules?.jeux!==false&&s.features?.games!==false;
+  case 'casino':return !c.casinoOff;
+  case 'fun':return s.modules?.fun!==false;
+  case 'niveaux':return s.modules?.niveaux!==false;
+ }
+ return false;
+}
+/** Inverse un interrupteur et renvoie le nouvel état. */
+export function flipToggle(s,key){
+ const c=s.config??={};const next=!getToggle(s,key);
+ const p=()=>s.protection??={};
+ switch(key){
+  case 'antispam':c.antispam=next;break;
+  case 'antiraid':c.antiraid=next;break;
+  case 'automod':c.autoModEnabled=next;c.autoModWords??=[];break;
+  case 'antinuke':{const a=p().antinuke??={whitelist:[]};a.whitelist??=[];a.on=next;break;}
+  case 'raidauto':{const r=p().raidAuto??={};r.on=next;r.joins??=8;r.seconds??=15;break;}
+  case 'invites':p().blockInvites=next;break;
+  case 'weekly':c.weeklyReportOff=!next;break;
+  case 'casino':c.casinoOff=!next;break;
+  case 'economie':case 'jeux':case 'fun':case 'niveaux':{
+   s.modules??={};s.modules[key]=next;
+   if(key==='economie'){s.features??={};s.features.economy=next;}
+   if(key==='jeux'){s.features??={};s.features.games=next;}
+   break;}
+ }
+ return next;
+}
+/** Applique les réglages chiffrés de la page Modération. Renvoie la liste des changements. */
+export function applyModNumbers(s,f){
+ const p=s.protection??={};const out=[];
+ const m=clampInt(f.mentions,0,50);if(m!==null){p.maxMentions=m||0;out.push(m?`mentions max ${m}`:'limite de mentions désactivée');}
+ const d=clampInt(f.jours,0,365);if(d!==null){p.minAccountDays=d||0;p.newAccountAction??='alerte';out.push(d?`comptes de moins de ${d} j signalés`:'filtre des comptes récents désactivé');}
+ const t=clampInt(f.seuil,2,20);if(t!==null){const a=p.antinuke??={whitelist:[]};a.whitelist??=[];a.threshold=t;out.push(`seuil anti-nuke ${t}`);}
+ const j=clampInt(f.arrivees,3,50);if(j!==null){const r=p.raidAuto??={};r.joins=j;out.push(`raid auto ${j} arrivées`);}
+ const sec=clampInt(f.secondes,5,120);if(sec!==null){const r=p.raidAuto??={};r.seconds=sec;out.push(`en ${sec} s`);}
+ return out;
+}
+export function setTicketLimit(s,delta){const c=s.config??={};c.ticketLimit=Math.min(5,Math.max(1,(c.ticketLimit||1)+delta));return c.ticketLimit;}
+export function render(text,guildName,userId){return String(text).replaceAll('{user}',`<@${userId}>`).replaceAll('{server}',guildName);}
+
+// ---------- Vérifications des permissions du bot ----------
+function canSend(guild,id){
+ if(!id)return true;const c=guild?.channels?.cache?.get?.(id);const me=guild?.members?.me;
+ if(!c||!me||typeof c.permissionsFor!=='function')return true;
+ return !!c.permissionsFor(me)?.has?.([P.ViewChannel,P.SendMessages]);
+}
+function roleOk(guild,id){
+ if(!id)return true;const me=guild?.members?.me;const r=guild?.roles?.cache?.get?.(id);
+ if(!me||!r)return true;
+ return !!me.permissions?.has?.(P.ManageRoles)&&(me.roles?.highest?.position??0)>r.position;
+}
+const has=(guild,flag)=>guild?.members?.me?.permissions?.has?.(flag)!==false;
+const warn=ok=>ok?'':' ⚠️';
+
+// ---------- Vues ----------
+function nav(page){
+ return new ActionRowBuilder().addComponents(Object.entries(PAGES).map(([k,v])=>
+  new ButtonBuilder().setCustomId(`ngcfg:page:${k}`).setEmoji(v.emoji).setLabel(k==='accueil'?'Accueil':v.label.split(' ')[0]).setStyle(k===page?ButtonStyle.Primary:ButtonStyle.Secondary).setDisabled(k===page)));
+}
+function tg(s,key){
+ const v=getToggle(s,key);
+ return new ButtonBuilder().setCustomId(`ngcfg:tg:${key}`).setLabel(TOGGLES[key].label).setEmoji(v?'🟢':'🔴').setStyle(v?ButtonStyle.Success:ButtonStyle.Secondary);
+}
+function chSelect(key,placeholder,types,current){
+ const m=new ChannelSelectMenuBuilder().setCustomId(`ngcfg:ch:${key}`).setPlaceholder(placeholder).setChannelTypes(...types).setMinValues(0).setMaxValues(1);
+ if(current)m.setDefaultChannels(current);
+ return new ActionRowBuilder().addComponents(m);
+}
+function roleSelect(key,placeholder,current){
+ const m=new RoleSelectMenuBuilder().setCustomId(`ngcfg:role:${key}`).setPlaceholder(placeholder).setMinValues(0).setMaxValues(1);
+ if(current)m.setDefaultRoles(current);
+ return new ActionRowBuilder().addComponents(m);
+}
+const TEXT=[ChannelType.GuildText,ChannelType.GuildAnnouncement];
+
+export function view(guild,s,page='accueil',notice=''){
+ const c=s.config??={};const p=s.protection||{};
+ const e=new EmbedBuilder().setColor(0x2f7bff).setFooter({text:'Visible uniquement par toi • NexGuard'});
+ const rows=[];
+ if(page==='bienvenue'){
+  e.setTitle('👋 Bienvenue & rôles').setDescription([
+   `**Salon de bienvenue** : ${ch(c.welcome)}${warn(canSend(guild,c.welcome))}`,
+   `**Message** : ${(c.welcomeText||'Bienvenue {user} sur **{server}** !').slice(0,300)}`,
+   `**Salon de départ** : ${ch(c.goodbye)}${warn(canSend(guild,c.goodbye))}`,
+   `**Message** : ${(c.goodbyeText||'{user} a quitté le serveur.').slice(0,300)}`,
+   `**Rôle donné à l’arrivée** : ${rl(c.autoRole)}${warn(roleOk(guild,c.autoRole))}`,
+   '','Variables : `{user}` (le membre) et `{server}` (le nom du serveur).','Pour retirer un salon ou un rôle, ouvre le menu et désélectionne-le.'].join('\n'));
+  rows.push(chSelect('welcome','Salon de bienvenue',TEXT,c.welcome),chSelect('goodbye','Salon de départ',TEXT,c.goodbye),roleSelect('autoRole','Rôle donné automatiquement à l’arrivée',c.autoRole),
+   new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId('ngcfg:modal:welcome').setEmoji('✏️').setLabel('Message de bienvenue').setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId('ngcfg:modal:goodbye').setEmoji('✏️').setLabel('Message de départ').setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId('ngcfg:preview').setEmoji('👀').setLabel('Aperçu').setStyle(ButtonStyle.Secondary)));
+ }
+ else if(page==='moderation'){
+  const audit=has(guild,P.ViewAuditLog);
+  e.setTitle('🛡️ Modération & sécurité').setDescription([
+   `**Salon des journaux** : ${ch(c.logs)}${warn(canSend(guild,c.logs))}`,
+   `${on(c.antispam)} Anti-spam · ${on(c.antiraid)} Alerte anti-raid (${s.security?.threshold||8} arrivées/30 s)`,
+   `${on(c.autoModEnabled)} AutoMod : liens et ${(c.autoModWords||[]).length} mot(s) interdit(s)`,
+   `${on(p.antinuke?.on)} Anti-nuke : seuil ${p.antinuke?.threshold||3} actions en 60 s${p.antinuke?.on&&!audit?' ⚠️ il manque la permission **Voir les logs du serveur**':''}`,
+   `${on(p.raidAuto?.on)} Raid auto : verrouillage si ${p.raidAuto?.joins||8} arrivées en ${p.raidAuto?.seconds||15} s`,
+   `${on(p.blockInvites)} Invitations Discord bloquées (staff autorisé)`,
+   `Mentions max : ${p.maxMentions||'illimité'} · Comptes récents : ${p.minAccountDays?`< ${p.minAccountDays} j (${p.newAccountAction||'alerte'})`:'désactivé'}`,
+   '','Mots interdits : `/automod mot` · Exemptions anti-nuke : `/protection antinuke`'].join('\n'));
+  rows.push(chSelect('logs','Salon des journaux de modération',TEXT,c.logs),
+   new ActionRowBuilder().addComponents(['antispam','antiraid','automod','antinuke','raidauto'].map(k=>tg(s,k))),
+   new ActionRowBuilder().addComponents(tg(s,'invites'),new ButtonBuilder().setCustomId('ngcfg:modal:mod').setEmoji('🔢').setLabel('Seuils et limites').setStyle(ButtonStyle.Primary)));
+ }
+ else if(page==='tickets'){
+  const days=Object.keys(c.ticketHours||{}).length;
+  e.setTitle('🎫 Tickets').setDescription([
+   `**Rôle du staff** : ${rl(c.staffRole)}`,
+   `**Catégorie des tickets** : ${ch(c.ticketCategory)}${warn(has(guild,P.ManageChannels))}`,
+   `**Journaux des tickets** : ${ch(c.ticketLogs)}${c.ticketLogs?warn(canSend(guild,c.ticketLogs)):' (sinon le salon des journaux)'}`,
+   `**Tickets ouverts par membre** : ${c.ticketLimit||1}`,
+   `${on(!c.weeklyReportOff)} Rapport du support chaque lundi`,
+   `**Rôle d’escalade** : ${rl(c.ticketEscalationRole)} · **Horaires** : ${days?'définis':'non définis'}`,
+   '','Questions, horaires, escalade et panneau : `/ticketpanel`'].join('\n'));
+  rows.push(roleSelect('staffRole','Rôle du staff (voit et gère les tickets)',c.staffRole),
+   chSelect('ticketCategory','Catégorie où créer les tickets',[ChannelType.GuildCategory],c.ticketCategory),
+   chSelect('ticketLogs','Salon des journaux de tickets',TEXT,c.ticketLogs),
+   new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId('ngcfg:limit:-1').setLabel('−').setStyle(ButtonStyle.Secondary).setDisabled((c.ticketLimit||1)<=1),
+    new ButtonBuilder().setCustomId('ngcfg:limitinfo').setLabel(`${c.ticketLimit||1} ticket(s) max par membre`).setStyle(ButtonStyle.Secondary).setDisabled(true),
+    new ButtonBuilder().setCustomId('ngcfg:limit:1').setLabel('+').setStyle(ButtonStyle.Secondary).setDisabled((c.ticketLimit||1)>=5),
+    tg(s,'weekly')));
+ }
+ else if(page==='economie'){
+  e.setTitle('🪙 Économie & jeux').setDescription([
+   `${on(getToggle(s,'economie'))} Économie (pièces, boutique, quêtes)`,
+   `${on(getToggle(s,'casino'))} Casino${getToggle(s,'economie')?'':' (coupé avec l’économie)'} · mise max : ${c.casinoMaxBet?c.casinoMaxBet.toLocaleString('fr-FR'):'illimitée'}`,
+   `${on(getToggle(s,'jeux'))} Jeux · ${on(getToggle(s,'fun'))} Fun · ${on(getToggle(s,'niveaux'))} Niveaux`,
+   '','Un module coupé désactive ses commandes sur ce serveur uniquement. Les pièces et l’XP des membres sont conservés.'].join('\n'));
+  rows.push(new ActionRowBuilder().addComponents(['economie','casino','jeux','fun','niveaux'].map(k=>tg(s,k))),
+   new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ngcfg:modal:casino').setEmoji('🎰').setLabel('Mise maximale au casino').setStyle(ButtonStyle.Primary)));
+ }
+ else {
+  page='accueil';
+  const count=keys=>`${keys.filter(k=>getToggle(s,k)).length}/${keys.length} actifs`;
+  e.setTitle('⚙️ Réglages du serveur').setDescription('Choisis une catégorie. Tout se règle avec des boutons et des menus, et ne concerne que **ce serveur**.')
+   .addFields(
+    {name:'👋 Bienvenue & rôles',value:`Bienvenue : ${ch(c.welcome)}\nDépart : ${ch(c.goodbye)}\nRôle auto : ${rl(c.autoRole)}`,inline:true},
+    {name:'🛡️ Modération & sécurité',value:`Journaux : ${ch(c.logs)}\nProtections : ${count(['antispam','antiraid','automod','antinuke','raidauto','invites'])}`,inline:true},
+    {name:'\u200b',value:'\u200b',inline:false},
+    {name:'🎫 Tickets',value:`Staff : ${rl(c.staffRole)}\nCatégorie : ${ch(c.ticketCategory)}\nLimite : ${c.ticketLimit||1} par membre`,inline:true},
+    {name:'🪙 Économie & jeux',value:`Modules : ${count(['economie','casino','jeux','fun','niveaux'])}`,inline:true});
+  rows.push(new ActionRowBuilder().addComponents(['bienvenue','moderation','tickets','economie'].map(k=>
+   new ButtonBuilder().setCustomId(`ngcfg:page:${k}`).setEmoji(PAGES[k].emoji).setLabel(PAGES[k].label).setStyle(ButtonStyle.Primary))));
+  return {content:notice||null,embeds:[e],components:rows};
+ }
+ rows.push(nav(page));
+ return {content:notice||null,embeds:[e],components:rows};
+}
+
+// ---------- Fenêtres (modals) ----------
+function input(id,label,value,{style=TextInputStyle.Short,max=4,placeholder}={}){
+ const t=new TextInputBuilder().setCustomId(id).setLabel(label).setStyle(style).setRequired(false).setMaxLength(max);
+ if(value!==undefined&&value!==null&&String(value)!=='')t.setValue(String(value).slice(0,max));
+ if(placeholder)t.setPlaceholder(placeholder);
+ return new ActionRowBuilder().addComponents(t);
+}
+export function modalFor(name,s){
+ const c=s.config||{},p=s.protection||{};
+ if(name==='welcome'||name==='goodbye'){
+  const key=name==='welcome'?'welcomeText':'goodbyeText';
+  return new ModalBuilder().setCustomId(`ngcfg:submit:${name}`).setTitle(name==='welcome'?'Message de bienvenue':'Message de départ')
+   .addComponents(input('text','Texte ({user} et {server} possibles)',c[key]||'',{style:TextInputStyle.Paragraph,max:1000,placeholder:name==='welcome'?'Bienvenue {user} sur **{server}** !':'{user} a quitté le serveur.'}));
+ }
+ if(name==='mod')return new ModalBuilder().setCustomId('ngcfg:submit:mod').setTitle('Seuils et limites')
+  .addComponents(
+   input('mentions','Mentions max par message (0 = illimité)',p.maxMentions||0,{max:2}),
+   input('jours','Âge min. du compte en jours (0 = off)',p.minAccountDays||0,{max:3}),
+   input('seuil','Seuil anti-nuke en 60 s (2 à 20)',p.antinuke?.threshold||3,{max:2}),
+   input('arrivees','Raid auto : nombre d’arrivées (3 à 50)',p.raidAuto?.joins||8,{max:2}),
+   input('secondes','Raid auto : en combien de secondes (5-120)',p.raidAuto?.seconds||15,{max:3}));
+ if(name==='casino')return new ModalBuilder().setCustomId('ngcfg:submit:casino').setTitle('Casino')
+  .addComponents(input('max','Mise maximale (0 = illimitée)',c.casinoMaxBet||0,{max:7}));
+ return null;
+}
+
+async function logChange(guild,s,user,text){
+ const id=s.config?.logs;if(!id)return;
+ const c=await guild.channels.fetch(id).catch(()=>null);
+ await c?.send?.({content:`⚙️ ${user} a modifié les réglages : ${text}`,allowedMentions:{parse:[]}}).catch(()=>{});
+}
+async function show(i,payload){
+ if(i.isMessageComponent?.()||(i.isModalSubmit?.()&&i.isFromMessage?.()))return i.update(payload);
+ const v={...payload};if(v.content==null)delete v.content;return i.reply({...v,...E});
+}
+
+/** Point d'entrée : /config panneau et tous les composants ngcfg:. */
+export async function handleServerSettings(i){
+ const isCmd=i.isChatInputCommand?.()&&i.commandName==='config'&&i.options.getSubcommand(false)==='panneau';
+ const id=i.customId;
+ if(!isCmd&&!isCfgId(id))return false;
+ if(!i.memberPermissions?.has(P.ManageGuild)){await i.reply({content:'⛔ Il faut la permission **Gérer le serveur** pour modifier les réglages.',...E}).catch(()=>{});return true;}
+ const s=getGuild(i.guildId);s.config??={};
+ if(isCmd){const v=view(i.guild,s,'accueil');delete v.content;await i.reply({...v,...E});return true;}
+ const [,kind,a]=id.split(':');
+ if(kind==='page'){await show(i,view(i.guild,s,a));return true;}
+ if(kind==='ch'&&CHANNEL_KEYS[a]){
+  const v=i.values?.[0]||null;
+  if(v)s.config[a]=v;else delete s.config[a];save();
+  const warning=v&&a!=='ticketCategory'&&!canSend(i.guild,v)?` ⚠️ NexGuard ne peut pas écrire dans <#${v}> : vérifie ses permissions.`:'';
+  await logChange(i.guild,s,i.user,`${LABELS[a]} → ${v?`<#${v}>`:'aucun'}`);
+  await show(i,view(i.guild,s,CHANNEL_KEYS[a],`✅ ${LABELS[a][0].toUpperCase()+LABELS[a].slice(1)} : ${v?`<#${v}>`:'retiré'}.${warning}`));return true;
+ }
+ if(kind==='role'&&ROLE_KEYS[a]){
+  const r=i.roles?.first?.()||null;const v=i.values?.[0]||null;
+  if(r?.managed||v===i.guildId){await show(i,view(i.guild,s,ROLE_KEYS[a],'⛔ Ce rôle est géré par Discord ou un bot : choisis un autre rôle.'));return true;}
+  if(a==='autoRole'&&v&&r&&!roleOk(i.guild,v)){await show(i,view(i.guild,s,'bienvenue',`⛔ NexGuard ne peut pas donner <@&${v}> : place le rôle de NexGuard au-dessus et donne-lui « Gérer les rôles ».`));return true;}
+  if(a==='autoRole'&&v&&r?.permissions?.has?.(P.Administrator)){await show(i,view(i.guild,s,'bienvenue','⛔ Par sécurité, un rôle administrateur ne peut pas être donné automatiquement.'));return true;}
+  if(v)s.config[a]=v;else delete s.config[a];save();
+  await logChange(i.guild,s,i.user,`${LABELS[a]} → ${v?`<@&${v}>`:'aucun'}`);
+  await show(i,view(i.guild,s,ROLE_KEYS[a],`✅ ${LABELS[a][0].toUpperCase()+LABELS[a].slice(1)} : ${v?`<@&${v}>`:'retiré'}.`));return true;
+ }
+ if(kind==='tg'&&TOGGLES[a]){
+  const next=flipToggle(s,a);save();
+  let extra='';
+  if(a==='antinuke'&&next&&!has(i.guild,P.ViewAuditLog))extra=' ⚠️ Donne à NexGuard la permission **Voir les logs du serveur**, sinon l’anti-nuke ne voit rien.';
+  if(a==='automod'&&next&&!(s.config.autoModWords||[]).length)extra=' Les liens sont filtrés ; ajoute des mots avec `/automod mot`.';
+  await logChange(i.guild,s,i.user,`${TOGGLES[a].label} ${next?'activé':'désactivé'}`);
+  await show(i,view(i.guild,s,TOGGLES[a].page,`${next?'🟢':'🔴'} ${TOGGLES[a].label} : ${next?'activé':'désactivé'}.${extra}`));return true;
+ }
+ if(kind==='limit'){
+  const n=setTicketLimit(s,a==='1'?1:-1);save();
+  await logChange(i.guild,s,i.user,`limite de tickets → ${n}`);
+  await show(i,view(i.guild,s,'tickets',`✅ Chaque membre peut avoir ${n} ticket(s) ouvert(s) en même temps.`));return true;
+ }
+ if(kind==='preview'){
+  const c=s.config;
+  const w=render(c.welcomeText||'Bienvenue {user} sur **{server}** !',i.guild.name,i.user.id);
+  const g=(c.goodbyeText||'{user} a quitté le serveur.').replaceAll('{user}',i.user.username).replaceAll('{server}',i.guild.name);
+  await i.reply({content:`👀 **Aperçu** (rien n’a été publié)\n\n**Arrivée** ${c.welcome?`dans <#${c.welcome}>`:'(aucun salon choisi)'} :\n${w}\n\n**Départ** ${c.goodbye?`dans <#${c.goodbye}>`:'(aucun salon choisi)'} :\n${g}`.slice(0,2000),...E});return true;
+ }
+ if(kind==='modal'){const m=modalFor(a,s);if(m){await i.showModal(m);return true;}}
+ if(kind==='submit'){
+  const f=k=>{try{return i.fields.getTextInputValue(k);}catch{return '';}};
+  if(a==='welcome'||a==='goodbye'){
+   const key=a==='welcome'?'welcomeText':'goodbyeText';const t=f('text').trim();
+   if(t)s.config[key]=t.slice(0,1000);else delete s.config[key];save();
+   await logChange(i.guild,s,i.user,`message ${a==='welcome'?'de bienvenue':'de départ'} modifié`);
+   await show(i,view(i.guild,s,'bienvenue',t?'✅ Message enregistré. Utilise **Aperçu** pour le voir.':'✅ Message par défaut rétabli.'));return true;
+  }
+  if(a==='mod'){
+   const changes=applyModNumbers(s,{mentions:f('mentions'),jours:f('jours'),seuil:f('seuil'),arrivees:f('arrivees'),secondes:f('secondes')});save();
+   if(changes.length)await logChange(i.guild,s,i.user,changes.join(', '));
+   await show(i,view(i.guild,s,'moderation',changes.length?'✅ Seuils enregistrés.':'Aucun nombre valide : rien n’a changé.'));return true;
+  }
+  if(a==='casino'){
+   const n=clampInt(f('max'),0,1000000);
+   if(n===null){await show(i,view(i.guild,s,'economie','Nombre invalide : rien n’a changé.'));return true;}
+   if(n)s.config.casinoMaxBet=n;else delete s.config.casinoMaxBet;save();
+   await logChange(i.guild,s,i.user,`mise max du casino → ${n||'illimitée'}`);
+   await show(i,view(i.guild,s,'economie',n?`✅ Mise maximale au casino : ${n.toLocaleString('fr-FR')} pièces.`:'✅ Mise au casino illimitée.'));return true;
+  }
+ }
+ await show(i,view(i.guild,s,'accueil'));return true;
+}

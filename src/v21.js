@@ -284,7 +284,8 @@ async function casino(i,g,o,sub){
  const u=coinUser(g,i.user.id);
  if(sub==='solde')return reply(i,`💰 Solde : ${fmt(u.coins)} pièces.`);
  const k=i.guildId+':'+i.user.id,last=casinoCooldown.get(k)||0;if(Date.now()-last<5000)return reply(i,'Attends quelques secondes entre deux parties.');
- const mise=o.getInteger('mise');if(u.coins<mise)return reply(i,`Solde insuffisant : ${fmt(u.coins)} pièces.`);
+ if(g.config?.casinoOff)return reply(i,'⛔ Le casino est désactivé sur ce serveur.');
+ const mise=o.getInteger('mise');if(g.config?.casinoMaxBet&&mise>g.config.casinoMaxBet)return reply(i,`La mise maximale sur ce serveur est de ${fmt(g.config.casinoMaxBet)} pièces.`);if(u.coins<mise)return reply(i,`Solde insuffisant : ${fmt(u.coins)} pièces.`);
  casinoCooldown.set(k,Date.now());if(casinoCooldown.size>5000)casinoCooldown.clear();
  let gain=0,text='';
  if(sub==='pileface'){const r=Math.random()<.5?'pile':'face';gain=r===o.getString('choix')?mise*2:0;text=`🪙 ${r.toUpperCase()} !`;}

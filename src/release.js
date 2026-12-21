@@ -1,7 +1,15 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='30.0.0';
+export const VERSION='31.0.0';
 export const UPCOMING=[];
 export const HISTORY=[
+ {version:'31.0.0',title:'Réglages du serveur : tout se règle avec des boutons',changes:[
+  '⚙️ Nouveau : /config panneau, un panneau de réglages visible uniquement par l’administrateur',
+  '👋 Bienvenue & rôles : salons d’arrivée et de départ, messages personnalisés avec aperçu, rôle donné automatiquement',
+  '🛡️ Modération & sécurité : salon des journaux, anti-spam, anti-raid, AutoMod, anti-nuke, raid auto et blocage des invitations en un clic',
+  '🔢 Seuils réglables : mentions max, âge minimum des comptes, seuil anti-nuke, sensibilité du raid auto',
+  '🎫 Tickets : rôle du staff, catégorie, journaux, nombre de tickets par membre et rapport du lundi',
+  '🪙 Économie & jeux : activer ou couper l’économie, le casino, les jeux, le fun et les niveaux, et fixer une mise maximale au casino',
+  '⚠️ Le panneau prévient quand NexGuard n’a pas les permissions nécessaires, et chaque changement est noté dans les journaux']},
  {version:'30.0.0',title:'La plus grosse mise à jour : V25 + V26 + nouveaux outils du staff',changes:[
   '🛠️ Outils du staff rangés en 4 catégories (Communication, Gestion, Membre, Clôture) : 34 actions dans chaque ticket',
   '💬 42 réponses rapides en 6 thèmes, texte complet visible avant l’envoi, modifiables en un clic, avec {membre} {staff} {serveur} {ticket}',
