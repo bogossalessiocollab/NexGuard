@@ -1,13 +1,8 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='32.1.0';
+export const VERSION='33.0.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
- {version:'33.0.0',title:'Salons compteurs',details:[
-  '📊 Salons qui affichent en direct le nombre de membres, d’humains, de bots et de boosts',
-  '🔄 Mise à jour automatique, sans action du staff',
-  '⚙️ Création en un clic depuis /config panneau',
- ].join('\n')},
  {version:'34.0.0',title:'Messages programmés',details:[
   '⏰ Annonces envoyées automatiquement à l’heure choisie (chaque jour, chaque semaine…)',
   '📝 Texte ou encadré, dans le salon de ton choix',
@@ -50,6 +45,11 @@ export const UPCOMING=[
  ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'33.0.0',title:'Salons compteurs',changes:[
+  '📊 Salons qui affichent en direct le nombre de membres, d’humains, de bots et de boosts',
+  '🔒 Salons vocaux verrouillés, rangés dans une catégorie « 📊 Statistiques » en haut du serveur',
+  '🔄 Mise à jour automatique toutes les 10 minutes (limite imposée par Discord), bouton « Actualiser maintenant »',
+  '⚙️ Ajout ou retrait en un clic : /config panneau → 📊 Salons compteurs']},
  {version:'32.1.0',title:'Mises à jour plus rapides et sans coupure',changes:[
   '🔄 Pendant l’installation d’une mise à jour, les commandes répondent « Installation de la mise à jour… » au lieu d’une erreur',
   '⚡ La nouvelle version est téléchargée pendant que NexGuard tourne : le redémarrage ne prend que quelques secondes',

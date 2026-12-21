@@ -1,0 +1,120 @@
+# NexGuard — mises à jour automatiques (3 par jour, du 22 décembre 2026 au 21 janvier 2027)
+
+Ce fichier guide chaque publication programmée. Il est lu au début de chaque exécution.
+Le propriétaire du bot (Alessio, BGYT INC GAME STUDIO™) parle français : tout ce qui lui est destiné est en français simple.
+
+## Règles absolues (fixées par le propriétaire)
+
+- Ne jamais afficher, journaliser ni publier le token Discord. Ne jamais le réinitialiser.
+- Ne pas contourner de protection, ne rien acheter, ne publier aucun secret.
+- Ne supprimer aucune donnée ni commande existante. Toujours garder un retour possible (git).
+- Ne jamais dire qu'une mise à jour fonctionne sans l'avoir vérifiée. Si la vérification est impossible, le dire.
+- Pas d'annonce de maintenance sauf demande explicite du propriétaire (liste `MAINTENANCE` dans `src/release.js`).
+- Après le 21 janvier 2027 : ne plus rien publier, prévenir le propriétaire que le mois est terminé.
+
+## Déroulé d'une publication
+
+1. `git pull`. Lire `src/release.js` : `VERSION` (version en ligne), `UPCOMING` (versions annoncées), `HISTORY`.
+2. Choisir la mise à jour :
+   - d'abord la plus petite version de `UPCOMING` (elles ont été annoncées aux serveurs, il faut les tenir) ;
+   - quand `UPCOMING` est vide : la première idée non cochée du carnet ci-dessous, puis la cocher dans ce fichier.
+   - Version suivante = majeure + 1 (ex. 41.0.0 → 42.0.0). La bulle du bot affiche « V » + la majeure.
+3. Coder la fonctionnalité. Contraintes :
+   - **100 commandes slash maximum** au premier niveau (97 utilisées) : ajouter des sous-commandes ou des pages au
+     panneau `/config panneau` (`src/server-settings.js`) plutôt que de nouvelles commandes.
+   - Limites Discord : 5 rangées × 5 boutons, **jamais deux boutons avec le même `customId` dans un message**,
+     libellés ≤ 80, titres de fenêtre ≤ 45, champs de fenêtre ≤ 45 caractères, encadré ≤ 4096, message ≤ 2000.
+   - Toute action sur un serveur vérifie les permissions de NexGuard et les permissions de l'utilisateur.
+   - Préfixes d'identifiants déjà pris : `ng:`, `ngcfg:`, `ngadm:`, `ngfaq:`, `vf:`. En choisir un nouveau.
+   - Les réglages d'un serveur vivent dans `getGuild(id)` (`src/store.js`) et sont sauvegardés avec `save()`.
+   - Tâches régulières : les ajouter à la boucle de 60 s dans `src/index.js`.
+4. Tests : ajouter `tests/vXX.test.js`, adapter `tests/tickets.test.js` (VERSION et liste UPCOMING), puis
+   `sh scripts/test-sans-internet.sh` (imitation de discord.js, sans internet). Tout doit passer.
+5. `src/release.js` : `VERSION`, nouvelle entrée en tête de `HISTORY` (titre + 3 à 7 lignes avec émojis), retirer la
+   version de `UPCOMING`. `package.json` : même version.
+6. Commit (message « NexGuard VXX.0.0 : … ») puis push sur `main`.
+7. Le bot vérifie GitHub toutes les 2 minutes, installe la version, redémarre en quelques secondes et publie le patch note
+   sur tous les serveurs. Rien d'autre à faire, **pas de redémarrage manuel** (risque de blocage Discord).
+8. Prévenir le propriétaire : 3 à 5 lignes en français (nom de la version, ce qu'elle apporte, où la régler,
+   ce qui n'a pas pu être vérifié).
+
+Une publication sur 7 est une version « Stabilité » : relire le code récent, corriger les bugs trouvés, renforcer les
+tests, sans nouvelle fonctionnalité majeure.
+
+## Carnet d'idées (dans l'ordre, cocher quand c'est publié)
+
+- [ ] Suggestions+ : votes 👍/👎, statut accepté / refusé / en cours par le staff, salon dédié
+- [ ] Réponses automatiques : le staff définit des mots déclencheurs et la réponse de NexGuard
+- [ ] Messages épinglés automatiques (message toujours en bas d'un salon)
+- [ ] Salons vocaux temporaires : « Crée ta salle », supprimée quand elle est vide
+- [ ] Jeu du compteur dans un salon (compter à tour de rôle, record du serveur)
+- [ ] Stabilité 1 : relecture, correctifs, tests
+- [ ] Rôles de couleur à choisir avec un menu
+- [ ] Message privé de bienvenue configurable pour les nouveaux
+- [ ] Anti-phishing : liens d'arnaque connus supprimés, avertissement automatique
+- [ ] Anti-mention fantôme (ghost ping) signalée dans les journaux
+- [ ] Filtre des majuscules et des émojis en excès (AutoMod+)
+- [ ] Liste blanche de liens pour l'AutoMod
+- [ ] Stabilité 2
+- [ ] Sondages avancés : plusieurs choix, durée, résultats en barres
+- [ ] Giveaways+ : conditions de participation (rôle, niveau), relance du tirage
+- [ ] Réputation : +rep entre membres, une fois par jour, classement
+- [ ] Économie : dons de pièces entre membres avec limite quotidienne
+- [ ] Économie : boutique de rôles temporaires
+- [ ] Pluie de pièces : petits événements surprises dans le chat
+- [ ] Stabilité 3
+- [ ] Jeux : morpion à deux avec boutons
+- [ ] Jeux : devine le nombre et pendu
+- [ ] Jeux : quiz de culture générale avec classement
+- [ ] Niveaux : multiplicateurs d'XP par rôle et par salon
+- [ ] Rôles selon l'ancienneté sur le serveur
+- [ ] Anniversaires+ : rôle « anniversaire » pour la journée
+- [ ] Stabilité 4
+- [ ] Tickets : catégories prêtes à l'emploi (support, achat, signalement, partenariat)
+- [ ] Tickets : rappel au staff des tickets sans réponse depuis longtemps
+- [ ] Tickets : classement du staff selon les notes et la rapidité
+- [ ] Staff : pointage début / fin de service et temps de présence
+- [ ] Staff : déclaration d'absence avec date de retour
+- [ ] Journaux vocaux : arrivées, départs et déplacements en vocal
+- [ ] Stabilité 5
+- [ ] Rapport d'activité hebdomadaire du serveur (messages, arrivées, départs)
+- [ ] Classement des membres les plus actifs (messages)
+- [ ] Citer un message dans un encadré (menu « Applications » du message si possible)
+- [ ] Modèles d'annonces avec encadré, couleur et image
+- [ ] Mode maintenance du serveur : verrouillage temporaire avec message
+- [ ] Export / import de toute la configuration amélioré
+- [ ] Stabilité 6
+- [ ] Aide interactive : /help avec menu par catégorie
+- [ ] /centre : tableau de bord amélioré avec l'état de chaque module
+- [ ] Profil de membre : badges et statistiques
+- [ ] Calendrier du serveur (événements à venir)
+- [ ] Formulaires personnalisés (au-delà des candidatures)
+- [ ] Journal détaillé des modifications de rôles et de salons
+- [ ] Stabilité 7
+- [ ] Économie : loterie hebdomadaire
+- [ ] Économie : objets à collectionner et inventaire
+- [ ] Jeux : course de chevaux avec paris
+- [ ] Bump : rappels et statistiques améliorés
+- [ ] Vérification+ : rôle retiré aux non-vérifiés après un délai
+- [ ] AutoMod : liste de mots interdits par défaut (désactivable)
+- [ ] Stabilité 8
+- [ ] Bienvenue : carte de bienvenue en encadré (avatar, numéro du membre)
+- [ ] Départs : statistiques de rétention (combien restent plus de 7 jours)
+- [ ] Rôles réaction : menu déroulant avec limites et rôles exclusifs
+- [ ] Tickets : transcription en page HTML lisible
+- [ ] Tickets : mots-clés qui proposent automatiquement la bonne catégorie
+- [ ] Économie : métiers avec mini-défis
+- [ ] Stabilité 9
+- [ ] Événements : rappel aux inscrits configurable et participation enregistrée
+- [ ] Défis de la semaine pour toute la communauté
+- [ ] Sanctions : appel d'une sanction par le membre (formulaire envoyé au staff)
+- [ ] Notes privées du staff sur un membre, visibles dans les tickets
+- [ ] Recherche dans l'historique des sanctions d'un membre
+- [ ] Mode « nouveau serveur » : configuration guidée en 5 étapes
+- [ ] Stabilité 10
+- [ ] Classement mensuel (XP, pièces, réputation) avec remise à zéro et récompenses
+- [ ] Salons privés temporaires pour deux membres (sur demande, avec accord)
+- [ ] Rappels personnels avec boutons « répéter » et « terminé »
+- [ ] Questions du jour automatiques pour animer le serveur
+- [ ] Statut du bot : page de santé plus détaillée (/health)
+- [ ] Stabilité finale : revue complète avant la fin du mois

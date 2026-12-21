@@ -5,6 +5,7 @@
 import {ActionRowBuilder,ButtonBuilder,ButtonStyle,ChannelSelectMenuBuilder,RoleSelectMenuBuilder,ChannelType,EmbedBuilder,ModalBuilder,TextInputBuilder,TextInputStyle,MessageFlags,PermissionFlagsBits as P} from 'discord.js';
 import {getGuild,save} from './store.js';
 import {addFaq,removeFaq,FAQ_MAX} from './tickets-faq.js';
+import {COUNTERS,activeCounters,createCounter,removeCounter,updateCounters} from './counters.js';
 import {settings as sanctionSettings,stepText,stepInput,buildSteps,DEFAULT_STEPS} from './auto-sanctions.js';
 import {StringSelectMenuBuilder} from 'discord.js';
 
@@ -123,6 +124,7 @@ const warn=ok=>ok?'':' ⚠️';
 function nav(page){
  if(page==='tickets2')page='tickets';
  if(page==='sanctions')page='moderation';
+ if(page==='compteurs')page='accueil';
  return new ActionRowBuilder().addComponents(Object.entries(PAGES).map(([k,v])=>
   new ButtonBuilder().setCustomId(`ngcfg:page:${k}`).setEmoji(v.emoji).setLabel(k==='accueil'?'Accueil':v.label.split(' ')[0]).setStyle(k===page?ButtonStyle.Primary:ButtonStyle.Secondary).setDisabled(k===page)));
 }
@@ -195,6 +197,17 @@ export function view(guild,s,page='accueil',notice=''){
     tg(s,'weekly'),
     new ButtonBuilder().setCustomId('ngcfg:page:tickets2').setEmoji('➕').setLabel('Plus d’options').setStyle(ButtonStyle.Primary)));
  }
+ else if(page==='compteurs'){
+  const cs=s.config.counters||{};
+  e.setTitle('📊 Salons compteurs').setDescription([
+   'Des salons vocaux verrouillés affichent tes statistiques en direct, en haut du serveur (catégorie « 📊 Statistiques »).','',
+   ...Object.entries(COUNTERS).map(([k,v])=>`${cs[k]?.channel?'🟢':'⚪'} ${v.emoji} **${v.label}** ${cs[k]?.channel?`→ <#${cs[k].channel}> (${cs[k].last??'…'})`:'— non affiché'}`),
+   '','Clique sur un compteur pour l’ajouter ou le retirer.',
+   'Discord limite les renommages : les nombres se mettent à jour toutes les **10 minutes**.',
+   `${has(guild,P.ManageChannels)?'':'⚠️ NexGuard a besoin de la permission **Gérer les salons**.'}`].join('\n'));
+  rows.push(new ActionRowBuilder().addComponents(Object.entries(COUNTERS).map(([k,v])=>new ButtonBuilder().setCustomId(`ngcfg:counter:${k}`).setEmoji(v.emoji).setLabel(v.label).setStyle(cs[k]?.channel?ButtonStyle.Success:ButtonStyle.Secondary))),
+   new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ngcfg:counterrefresh').setEmoji('🔄').setLabel('Actualiser maintenant').setStyle(ButtonStyle.Primary).setDisabled(!activeCounters(s).length)));
+ }
  else if(page==='sanctions'){
   const a=sanctionSettings(s);
   e.setTitle('⚖️ Sanctions automatiques').setDescription([
@@ -241,7 +254,8 @@ export function view(guild,s,page='accueil',notice=''){
     {name:'🎫 Tickets',value:`Staff : ${rl(c.staffRole)}\nCatégorie : ${ch(c.ticketCategory)}\nLimite : ${c.ticketLimit||1} par membre`,inline:true},
     {name:'🪙 Économie & jeux',value:`Modules : ${count(['economie','casino','jeux','fun','niveaux'])}`,inline:true});
   rows.push(new ActionRowBuilder().addComponents(['bienvenue','moderation','tickets','economie'].map(k=>
-   new ButtonBuilder().setCustomId(`ngcfg:page:${k}`).setEmoji(PAGES[k].emoji).setLabel(PAGES[k].label).setStyle(ButtonStyle.Primary))));
+   new ButtonBuilder().setCustomId(`ngcfg:page:${k}`).setEmoji(PAGES[k].emoji).setLabel(PAGES[k].label).setStyle(ButtonStyle.Primary))),
+   new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ngcfg:page:compteurs').setEmoji('📊').setLabel(`Salons compteurs (${activeCounters(s).length})`).setStyle(ButtonStyle.Secondary)));
   return {content:notice||null,embeds:[e],components:rows};
  }
  rows.push(nav(page));
@@ -334,6 +348,17 @@ export async function handleServerSettings(i){
   const n=setTicketLimit(s,a==='1'?1:-1);save();
   await logChange(i.guild,s,i.user,`limite de tickets → ${n}`);
   await show(i,view(i.guild,s,'tickets',`✅ Chaque membre peut avoir ${n} ticket(s) ouvert(s) en même temps.`));return true;
+ }
+ if(kind==='counter'&&COUNTERS[a]){
+  await i.deferUpdate();
+  const on=!!s.config.counters?.[a]?.channel;
+  const r=on?await removeCounter(i.guild,s,a).catch(e=>({ok:false,error:e.message})):await createCounter(i.guild,s,a).catch(e=>({ok:false,error:e.message}));
+  if(r.ok)await logChange(i.guild,s,i.user,`compteur ${COUNTERS[a].label} ${on?'retiré':'ajouté'}`);
+  await i.editReply(view(i.guild,s,'compteurs',r.ok?(on?`🗑️ Compteur ${COUNTERS[a].label} retiré.`:`✅ Compteur ${COUNTERS[a].label} ajouté : <#${r.channel}>.`):`⛔ ${String(r.error).slice(0,300)}`));return true;
+ }
+ if(kind==='counterrefresh'){
+  await i.deferUpdate();const n=await updateCounters(i.guild,{force:true}).catch(()=>0);
+  await i.editReply(view(i.guild,s,'compteurs',n?`🔄 ${n} compteur(s) mis à jour.`:'🔄 Compteurs déjà à jour (Discord autorise un renommage toutes les 5 minutes par salon).'));return true;
  }
  if(kind==='faqdel'){
   const v=i.values?.[0];const e=(s.ticketFaq||[]).find(x=>x.id===v);const ok=removeFaq(s,v);save();
