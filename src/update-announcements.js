@@ -112,7 +112,7 @@ export async function announceUpcomingToGuild(guild){
  if(!todo.length||cfg.updateAnnouncementsDisabled)return 0;
  const {me,need,ids}=await announcementTargets(guild,cfg);if(!me)return 0;
  let channel=null;
- for(const id of [cfg.updateAnnouncementsLastChannel,...ids].filter(Boolean)){const c=await guild.channels.fetch(id).catch(()=>null);if(c?.isTextBased?.()&&typeof c.send==='function'&&c.permissionsFor?.(me)?.has(need)){channel=c;break;}}
+ for(const id of [cfg.updateAnnouncementsChannel,cfg.updateAnnouncementsLastChannel,...ids].filter(Boolean)){const c=await guild.channels.fetch(id).catch(()=>null);if(c?.isTextBased?.()&&typeof c.send==='function'&&c.permissionsFor?.(me)?.has(need)){channel=c;break;}}
  if(!channel){console.warn(`Annonce « à venir » impossible sur ${guild.name} : aucun salon où NexGuard peut écrire.`);return 0;}
  let published=0;
  // Plusieurs annonces d'un coup : un seul message récapitulatif, pour ne pas inonder le salon.
@@ -148,7 +148,7 @@ export async function announceMaintenanceToGuild(guild){
  if(!todo.length||cfg.updateAnnouncementsDisabled)return 0;
  const {me,need,ids}=await announcementTargets(guild,cfg);if(!me)return 0;
  let channel=null;
- for(const id of [cfg.updateAnnouncementsLastChannel,...ids].filter(Boolean)){const c=await guild.channels.fetch(id).catch(()=>null);if(c?.isTextBased?.()&&typeof c.send==='function'&&c.permissionsFor?.(me)?.has(need)){channel=c;break;}}
+ for(const id of [cfg.updateAnnouncementsChannel,cfg.updateAnnouncementsLastChannel,...ids].filter(Boolean)){const c=await guild.channels.fetch(id).catch(()=>null);if(c?.isTextBased?.()&&typeof c.send==='function'&&c.permissionsFor?.(me)?.has(need)){channel=c;break;}}
  if(!channel)return 0;
  let n=0;
  for(const m of todo){try{await channel.send({content:'🛠️ **Maintenance de NexGuard**',embeds:[maintenanceEmbed(m)],allowedMentions:{parse:[]}});cfg.maintenanceSent.push(m.id);if(cfg.maintenanceSent.length>50)cfg.maintenanceSent.shift();save();n++;}catch(e){console.error(`Annonce de maintenance impossible (${guild.id}):`,e.message);break;}}
