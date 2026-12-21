@@ -1,4 +1,4 @@
-# NexGuard — mises à jour automatiques (3 par jour, du 22 décembre 2026 au 21 janvier 2027)
+# NexGuard — mises à jour automatiques (3 par jour, du 22 décembre 2026 au 21 mars 2027)
 
 Ce fichier guide chaque publication programmée. Il est lu au début de chaque exécution.
 Le propriétaire du bot (Alessio, BGYT INC GAME STUDIO™) parle français : tout ce qui lui est destiné est en français simple.
@@ -10,7 +10,7 @@ Le propriétaire du bot (Alessio, BGYT INC GAME STUDIO™) parle français : tou
 - Ne supprimer aucune donnée ni commande existante. Toujours garder un retour possible (git).
 - Ne jamais dire qu'une mise à jour fonctionne sans l'avoir vérifiée. Si la vérification est impossible, le dire.
 - Pas d'annonce de maintenance sauf demande explicite du propriétaire (liste `MAINTENANCE` dans `src/release.js`).
-- Après le 21 janvier 2027 : ne plus rien publier, prévenir le propriétaire que le mois est terminé.
+- Après le 21 mars 2027 : ne plus rien publier, prévenir le propriétaire que les 3 mois sont terminés.
 
 ## Déroulé d'une publication
 
@@ -44,6 +44,16 @@ Le propriétaire du bot (Alessio, BGYT INC GAME STUDIO™) parle français : tou
 
 Une publication sur 7 est une version « Stabilité » : relire le code récent, corriger les bugs trouvés, renforcer les
 tests, sans nouvelle fonctionnalité majeure.
+
+## Exigence de qualité (demande du propriétaire)
+
+Chaque nouveauté doit être **vraiment utile** aux administrateurs, au staff ou aux membres d'un serveur Discord :
+- résoudre un vrai problème (gagner du temps au staff, protéger le serveur, animer la communauté, mieux organiser) ;
+- être complète : réglage par serveur, messages clairs en français, permissions vérifiées, journaux, tests ;
+- pas de gadget ni de fonction vide. Si une idée du carnet paraît peu utile, la remplacer par une amélioration utile
+  d'une fonction existante et le noter dans le message au propriétaire.
+Quand le carnet est épuisé : améliorer en profondeur les modules les plus utilisés (tickets, modération, sécurité,
+bienvenue, économie, niveaux), en partant des limites et manques constatés dans le code.
 
 ## Carnet d'idées (dans l'ordre, cocher quand c'est publié)
 
@@ -122,3 +132,39 @@ tests, sans nouvelle fonctionnalité majeure.
 - [ ] Questions du jour automatiques pour animer le serveur
 - [ ] Statut du bot : page de santé plus détaillée (/health)
 - [ ] Stabilité finale : revue complète avant la fin du mois
+- [ ] Tickets : transfert d'un ticket vers une autre catégorie avec renommage automatique
+- [ ] Tickets : notes internes visibles seulement par le staff dans le ticket
+- [ ] Tickets : délai de réponse moyen affiché aux membres dans le panel
+- [ ] Modération : historique complet d'un membre (sanctions, tickets, notes) dans un seul encadré
+- [ ] Modération : sanctions temporaires avec retrait automatique (exclusion, rôle « muet »)
+- [ ] Modération : file de signalements des membres (clic droit → signaler un message) traitée par le staff
+- [ ] Stabilité 11
+- [ ] Sécurité : verrouillage d'urgence en un clic (tous les salons en lecture seule) et déverrouillage
+- [ ] Sécurité : alerte en cas de changement de permissions sensibles sur un rôle
+- [ ] Sécurité : détection des comptes « alt » (même pseudo, création récente) à l'arrivée
+- [ ] Bienvenue : parcours d'arrivée en plusieurs étapes (règlement, rôles, présentation)
+- [ ] Rôles : demandes de rôle avec validation du staff
+- [ ] Organisation : rappels d'équipe récurrents (réunion, deadline) dans un salon
+- [ ] Stabilité 12
+- [ ] Studio : tableau des tâches avec statut (à faire, en cours, fini) et responsable
+- [ ] Studio : suivi des bugs avec numéro, priorité, statut et assignation
+- [ ] Studio : notes de version d'un jeu publiées à partir d'un formulaire
+- [ ] Communauté : sondage rapide avec bouton dans n'importe quel salon
+- [ ] Communauté : présentation des nouveaux membres avec formulaire
+- [ ] Communauté : système de « merci » (reconnaissance entre membres) avec classement
+- [ ] Stabilité 13
+- [ ] Économie : magasin configurable par le staff avec stock et prix
+- [ ] Économie : récompenses de connexion quotidienne avec série
+- [ ] Niveaux : cartes de niveau en encadré et notification configurable
+- [ ] Annonces : planification d'une annonce à une date précise avec aperçu
+- [ ] Journaux : messages modifiés et supprimés avec contenu avant / après
+- [ ] Journaux : filtres par type d'événement et salon des journaux par catégorie
+- [ ] Stabilité 14
+- [ ] Partenaires : statistiques communes (arrivées, activité) des serveurs partenaires
+- [ ] Partenaires : liste noire partagée consultable et exportable
+- [ ] Sauvegarde : comparaison entre deux sauvegardes (ce qui a changé)
+- [ ] Panneau /config : recherche d'un réglage par mot-clé
+- [ ] Panneau /config : export d'un résumé lisible de toute la configuration
+- [ ] Aide : guide de démarrage pas à pas pour un nouvel administrateur
+- [ ] Stabilité 15
+
