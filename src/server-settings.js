@@ -4,6 +4,8 @@
 // Tickets, Économie & jeux. Chaque réglage modifie les mêmes valeurs que les commandes existantes.
 import {ActionRowBuilder,ButtonBuilder,ButtonStyle,ChannelSelectMenuBuilder,RoleSelectMenuBuilder,ChannelType,EmbedBuilder,ModalBuilder,TextInputBuilder,TextInputStyle,MessageFlags,PermissionFlagsBits as P} from 'discord.js';
 import {getGuild,save} from './store.js';
+import {addFaq,removeFaq,FAQ_MAX} from './tickets-faq.js';
+import {StringSelectMenuBuilder} from 'discord.js';
 
 const E={flags:MessageFlags.Ephemeral,allowedMentions:{parse:[]}};
 export const PAGES={
@@ -23,6 +25,9 @@ const TOGGLES={
  raidauto:{page:'moderation',label:'Raid auto'},
  invites:{page:'moderation',label:'Bloquer invitations'},
  weekly:{page:'tickets',label:'Rapport du lundi'},
+ ping:{page:'tickets2',label:'Mention du staff'},
+ dmtranscript:{page:'tickets2',label:'Copie en MP'},
+ faq:{page:'tickets2',label:'FAQ auto'},
  economie:{page:'economie',label:'Économie'},
  jeux:{page:'economie',label:'Jeux'},
  casino:{page:'economie',label:'Casino'},
@@ -48,6 +53,9 @@ export function getToggle(s,key){
   case 'raidauto':return !!p.raidAuto?.on;
   case 'invites':return !!p.blockInvites;
   case 'weekly':return !c.weeklyReportOff;
+  case 'ping':return c.ticketPingStaff!==false;
+  case 'dmtranscript':return c.ticketDmTranscript!==false;
+  case 'faq':return !c.ticketFaqOff;
   case 'economie':return s.modules?.economie!==false&&s.features?.economy!==false;
   case 'jeux':return s.modules?.jeux!==false&&s.features?.games!==false;
   case 'casino':return !c.casinoOff;
@@ -68,6 +76,9 @@ export function flipToggle(s,key){
   case 'raidauto':{const r=p().raidAuto??={};r.on=next;r.joins??=8;r.seconds??=15;break;}
   case 'invites':p().blockInvites=next;break;
   case 'weekly':c.weeklyReportOff=!next;break;
+  case 'ping':c.ticketPingStaff=next;break;
+  case 'dmtranscript':c.ticketDmTranscript=next;break;
+  case 'faq':c.ticketFaqOff=!next;break;
   case 'casino':c.casinoOff=!next;break;
   case 'economie':case 'jeux':case 'fun':case 'niveaux':{
    s.modules??={};s.modules[key]=next;
@@ -106,6 +117,7 @@ const warn=ok=>ok?'':' ⚠️';
 
 // ---------- Vues ----------
 function nav(page){
+ if(page==='tickets2')page='tickets';
  return new ActionRowBuilder().addComponents(Object.entries(PAGES).map(([k,v])=>
   new ButtonBuilder().setCustomId(`ngcfg:page:${k}`).setEmoji(v.emoji).setLabel(k==='accueil'?'Accueil':v.label.split(' ')[0]).setStyle(k===page?ButtonStyle.Primary:ButtonStyle.Secondary).setDisabled(k===page)));
 }
@@ -175,7 +187,21 @@ export function view(guild,s,page='accueil',notice=''){
     new ButtonBuilder().setCustomId('ngcfg:limit:-1').setLabel('−').setStyle(ButtonStyle.Secondary).setDisabled((c.ticketLimit||1)<=1),
     new ButtonBuilder().setCustomId('ngcfg:limitinfo').setLabel(`${c.ticketLimit||1} ticket(s) max par membre`).setStyle(ButtonStyle.Secondary).setDisabled(true),
     new ButtonBuilder().setCustomId('ngcfg:limit:1').setLabel('+').setStyle(ButtonStyle.Secondary).setDisabled((c.ticketLimit||1)>=5),
-    tg(s,'weekly')));
+    tg(s,'weekly'),
+    new ButtonBuilder().setCustomId('ngcfg:page:tickets2').setEmoji('➕').setLabel('Plus d’options').setStyle(ButtonStyle.Primary)));
+ }
+ else if(page==='tickets2'){
+  const faq=s.ticketFaq||[];
+  e.setTitle('🎫 Tickets — plus d’options').setDescription([
+   `${on(c.ticketPingStaff!==false)} Mentionner le rôle du staff à chaque nouveau ticket (toujours fait pour les tickets urgents)`,
+   `${on(c.ticketDmTranscript!==false)} Envoyer au membre une copie de la conversation quand son ticket est supprimé`,
+   `${on(!c.ticketFaqOff)} FAQ automatique : NexGuard propose une réponse quand la demande contient tes mots-clés`,
+   '',`**Réponses FAQ** (${faq.length}/${FAQ_MAX}) :`,
+   ...(faq.length?faq.map(x=>`• **${x.title}** — ${x.keys.slice(0,5).join(', ')} · proposée ${x.used||0} fois, utile ${x.solved||0} fois`):['Aucune pour l’instant. Ajoute la première avec le bouton ➕.'])].join('\n').slice(0,4000));
+  rows.push(new ActionRowBuilder().addComponents(['ping','dmtranscript','faq'].map(k=>tg(s,k))),
+   new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ngcfg:modal:faq').setEmoji('➕').setLabel('Ajouter une réponse FAQ').setStyle(ButtonStyle.Primary).setDisabled(faq.length>=FAQ_MAX),
+    new ButtonBuilder().setCustomId('ngcfg:page:tickets').setEmoji('⬅️').setLabel('Retour aux tickets').setStyle(ButtonStyle.Secondary)));
+  if(faq.length)rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId('ngcfg:faqdel').setPlaceholder('🗑️ Supprimer une réponse FAQ…').addOptions(faq.slice(0,25).map(x=>({label:x.title.slice(0,100),value:x.id,description:x.keys.join(', ').slice(0,100)})))));
  }
  else if(page==='economie'){
   e.setTitle('🪙 Économie & jeux').setDescription([
@@ -225,6 +251,11 @@ export function modalFor(name,s){
    input('seuil','Seuil anti-nuke en 60 s (2 à 20)',p.antinuke?.threshold||3,{max:2}),
    input('arrivees','Raid auto : nombre d’arrivées (3 à 50)',p.raidAuto?.joins||8,{max:2}),
    input('secondes','Raid auto : en combien de secondes (5-120)',p.raidAuto?.seconds||15,{max:3}));
+ if(name==='faq')return new ModalBuilder().setCustomId('ngcfg:submit:faq').setTitle('Nouvelle réponse FAQ')
+  .addComponents(
+   input('keys','Mots-clés séparés par des virgules','',{max:300,placeholder:'remboursement, rembourser, paiement'}),
+   input('title','Titre de la réponse','',{max:80,placeholder:'Comment obtenir un remboursement ?'}),
+   input('answer','Réponse proposée au membre','',{style:TextInputStyle.Paragraph,max:1500}));
  if(name==='casino')return new ModalBuilder().setCustomId('ngcfg:submit:casino').setTitle('Casino')
   .addComponents(input('max','Mise maximale (0 = illimitée)',c.casinoMaxBet||0,{max:7}));
  return null;
@@ -279,6 +310,11 @@ export async function handleServerSettings(i){
   await logChange(i.guild,s,i.user,`limite de tickets → ${n}`);
   await show(i,view(i.guild,s,'tickets',`✅ Chaque membre peut avoir ${n} ticket(s) ouvert(s) en même temps.`));return true;
  }
+ if(kind==='faqdel'){
+  const v=i.values?.[0];const e=(s.ticketFaq||[]).find(x=>x.id===v);const ok=removeFaq(s,v);save();
+  if(ok)await logChange(i.guild,s,i.user,`réponse FAQ supprimée : ${e?.title}`);
+  await show(i,view(i.guild,s,'tickets2',ok?`🗑️ Réponse « ${e?.title} » supprimée.`:'Cette réponse n’existe plus.'));return true;
+ }
  if(kind==='preview'){
   const c=s.config;
   const w=render(c.welcomeText||'Bienvenue {user} sur **{server}** !',i.guild.name,i.user.id);
@@ -298,6 +334,11 @@ export async function handleServerSettings(i){
    const changes=applyModNumbers(s,{mentions:f('mentions'),jours:f('jours'),seuil:f('seuil'),arrivees:f('arrivees'),secondes:f('secondes')});save();
    if(changes.length)await logChange(i.guild,s,i.user,changes.join(', '));
    await show(i,view(i.guild,s,'moderation',changes.length?'✅ Seuils enregistrés.':'Aucun nombre valide : rien n’a changé.'));return true;
+  }
+  if(a==='faq'){
+   const r=addFaq(s,{keys:f('keys'),title:f('title'),answer:f('answer')});if(r.ok)save();
+   if(r.ok)await logChange(i.guild,s,i.user,`réponse FAQ ajoutée : ${f('title').trim().slice(0,80)}`);
+   await show(i,view(i.guild,s,'tickets2',r.ok?'✅ Réponse FAQ ajoutée. Elle sera proposée dans les nouveaux tickets qui contiennent ces mots-clés.':`⛔ ${r.error}`));return true;
   }
   if(a==='casino'){
    const n=clampInt(f('max'),0,1000000);

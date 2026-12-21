@@ -1,6 +1,7 @@
 import {SlashCommandBuilder,PermissionFlagsBits,ChannelType,ActionRowBuilder,ButtonBuilder,ButtonStyle,StringSelectMenuBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
 import {getGuild,save} from './store.js';
 import {archiveTicket,bumpStaffStat} from './v21.js';
+import {suggestFaq,queuePosition} from './tickets-faq.js';
 import {parseDays,isSupportOpen,hoursText,computeReport,reportEmbed} from './tickets-plus.js';
 import {handleTicketTools,ticketButtons,nextTicketNumber,ratingRow,ratingAverage,DEFAULT_REPLIES,archiveHistory} from './ticket-tools.js';
 const categories={partenariat:'🤝 Partenariat',question:'❓ Question',signalement:'🚨 Signalement',moderation:'🛡️ Modération',projet:'💻 Commander un projet',autre:'📩 Autre'};
@@ -105,9 +106,11 @@ export async function handleTicketV3(i,client){
    s.tickets[c.id]={number:num,owner:i.user.id,category:cat,priority:p,reason,answers,contact:'staff',created:Date.now(),status:'open',claimedBy:null};save();
    const embed=new EmbedBuilder().setColor(p==='urgent'?0xed4245:p==='moyen'?0xfee75c:0x57f287).setTitle(`🎫 Ticket #${num}`).addFields({name:'Demandeur',value:`<@${i.user.id}>`,inline:true},{name:'Catégorie',value:categories[cat],inline:true},{name:'Priorité',value:priorities[p],inline:true},{name:'Description',value:reason},{name:'Contact',value:'👥 Staff humain',inline:true},{name:'Statut',value:'🟡 En attente'}).setTimestamp().setFooter({text:'BGYT INC GAME STUDIO™'});
    for(const x of answers)embed.addFields({name:`📝 ${x.q}`.slice(0,256),value:x.a.slice(0,1024)});
-   await c.send({content:s.config.staffRole?`<@&${s.config.staffRole}> • Nouveau ticket ${p==='urgent'?'🚨 URGENT':''}`:'🎫 Nouveau ticket — en attente du staff humain.',allowedMentions:{roles:s.config.staffRole?[s.config.staffRole]:[]},embeds:[embed],components:[ticketButtons()]});
+   const ping=s.config.staffRole&&(s.config.ticketPingStaff!==false||p==='urgent');await c.send({content:ping?`<@&${s.config.staffRole}> • Nouveau ticket ${p==='urgent'?'🚨 URGENT':''}`:`🎫 Nouveau ticket${p==='urgent'?' 🚨 URGENT':''} — en attente du staff.`,allowedMentions:{roles:ping?[s.config.staffRole]:[]},embeds:[embed],components:[ticketButtons()]});
    if(cat==='partenariat'){await c.send({content:'🤝 **Partenariats NexGuard**\nIl n’y a **aucun minimum de membres** pour proposer un partenariat. Tu peux partager ici ta **publicité**, ton **lien d’invitation Discord** et une courte présentation de ton serveur. Le staff étudiera ta demande avant toute validation.',allowedMentions:{parse:[]}});}
    if(!isSupportOpen(s.config.ticketHours))await c.send({content:`🕒 <@${i.user.id}>, ${s.config.ticketHours.message||'le support est actuellement fermé.'}\nHoraires : ${hoursText(s.config.ticketHours)}. Ton ticket est bien enregistré, l’équipe te répondra dès que possible.`,allowedMentions:{users:[i.user.id]}}).catch(()=>{});
+   const before=queuePosition(s.tickets,c.id);if(before>0)await c.send({content:`📊 ${before} ticket(s) en attente avant le tien. Merci de patienter, l’équipe arrive.`,allowedMentions:{parse:[]}}).catch(()=>{});
+   await suggestFaq(c,s,s.tickets[c.id]).catch(()=>{});
    await alert(i,s,`Ticket ouvert : ${c.name} • ${i.user.tag} • ${cat} • ${p}`);await i.editReply(`Ton ticket a été créé : ${c}. Un membre du staff te répondra.`);return true;
   }
   const t=s.tickets[i.channelId];if(!t){await i.reply({content:'Ce salon ne correspond pas à un ticket actif.',...ephemeral});return true;}

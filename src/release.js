@@ -1,5 +1,7 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='31.0.0';
+export const VERSION='31.5.0';
+// Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
+export const MAINTENANCE=[];
 export const UPCOMING=[
  {version:'32.0.0',title:'Sanctions automatiques',details:[
   '⚖️ Avertissements qui montent tout seuls : par exemple 3 avertissements = exclusion temporaire, 5 = expulsion',
@@ -53,6 +55,14 @@ export const UPCOMING=[
  ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'31.5.0',title:'Tickets+ : FAQ automatique, copie en MP et file d’attente',changes:[
+  '💡 FAQ automatique : le staff enregistre des réponses avec des mots-clés, NexGuard les propose dans les nouveaux tickets',
+  '✅ Le membre indique en un clic si la réponse l’a aidé ou s’il a besoin du staff, avec des statistiques pour chaque réponse',
+  '🗂️ Le membre reçoit en privé une copie de la conversation quand son ticket est supprimé (désactivable)',
+  '📊 Le membre voit combien de tickets sont en attente avant le sien',
+  '🔕 Option pour ne plus mentionner le staff à chaque ticket (les tickets urgents le mentionnent toujours)',
+  '⚙️ Nouvelle page « Plus d’options » dans /config panneau → Tickets pour tout régler',
+  '🛠️ NexGuard peut maintenant publier des annonces de maintenance officielles sur tous les serveurs']},
  {version:'31.0.0',title:'Réglages du serveur : tout se règle avec des boutons',changes:[
   '⚙️ Nouveau : /config panneau, un panneau de réglages visible uniquement par l’administrateur',
   '👋 Bienvenue & rôles : salons d’arrivée et de départ, messages personnalisés avec aperçu, rôle donné automatiquement',

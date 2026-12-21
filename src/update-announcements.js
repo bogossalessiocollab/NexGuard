@@ -1,6 +1,6 @@
 import { SlashCommandBuilder, PermissionFlagsBits, ChannelType, EmbedBuilder, MessageFlags } from 'discord.js';
 import { getGuild, save } from './store.js';
-import { VERSION, HISTORY, UPCOMING } from './release.js';
+import { VERSION, HISTORY, UPCOMING, MAINTENANCE } from './release.js';
 import { announcementChannelId } from './v21.js';
 
 export const updateAnnouncementJSON = [new SlashCommandBuilder()
@@ -136,7 +136,30 @@ export async function announceUpcomingToGuild(guild){
  return published;
 }
 
+/** Annonce de maintenance (une seule fois par id et par serveur). */
+export function pendingMaintenance(cfg,list=MAINTENANCE){cfg.maintenanceSent??=[];return list.filter(m=>m?.id&&!cfg.maintenanceSent.includes(m.id));}
+export function maintenanceEmbed(m){
+ return new EmbedBuilder().setColor(0xe67e22).setTitle(`🛠️ Maintenance — ${m.title}`.slice(0,256))
+  .setDescription(`${m.when?`🕒 **Quand :** ${m.when}\n`:''}${m.duration?`⏱️ **Durée prévue :** ${m.duration}\n`:''}\n${m.details||''}\n\nPendant la maintenance, NexGuard peut ne pas répondre pendant quelques minutes. Merci de votre patience !`.slice(0,4000))
+  .setFooter({text:'BGYT INC GAME STUDIO™ • Annonce officielle'}).setTimestamp();
+}
+export async function announceMaintenanceToGuild(guild){
+ const cfg=getGuild(guild.id).config;const todo=pendingMaintenance(cfg);
+ if(!todo.length||cfg.updateAnnouncementsDisabled)return 0;
+ const {me,need,ids}=await announcementTargets(guild,cfg);if(!me)return 0;
+ let channel=null;
+ for(const id of [cfg.updateAnnouncementsLastChannel,...ids].filter(Boolean)){const c=await guild.channels.fetch(id).catch(()=>null);if(c?.isTextBased?.()&&typeof c.send==='function'&&c.permissionsFor?.(me)?.has(need)){channel=c;break;}}
+ if(!channel)return 0;
+ let n=0;
+ for(const m of todo){try{await channel.send({content:'🛠️ **Maintenance de NexGuard**',embeds:[maintenanceEmbed(m)],allowedMentions:{parse:[]}});cfg.maintenanceSent.push(m.id);if(cfg.maintenanceSent.length>50)cfg.maintenanceSent.shift();save();n++;}catch(e){console.error(`Annonce de maintenance impossible (${guild.id}):`,e.message);break;}}
+ return n;
+}
+export async function announceMaintenanceToAll(client){
+ let n=0;for(const guild of client.guilds.cache.values()){const k=await announceMaintenanceToGuild(guild).catch(()=>0);if(k){n++;await new Promise(r=>setTimeout(r,1500));}}
+ if(n)console.log(`Annonce de maintenance publiée sur ${n} serveur(s).`);
+}
 export async function announceUpcomingToAll(client){
+ await announceMaintenanceToAll(client).catch(e=>console.error('Maintenance:',e.message));
  let n=0;for(const guild of client.guilds.cache.values()){const k=await announceUpcomingToGuild(guild).catch(()=>0);if(k){n++;await new Promise(r=>setTimeout(r,1500));}}
  if(n)console.log(`Annonces « à venir » publiées sur ${n} serveur(s).`);
 }

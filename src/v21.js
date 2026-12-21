@@ -304,11 +304,17 @@ export async function ticketTranscript(channel,limit=500){
  return `Transcription du ticket #${channel.name} — ${channel.guild.name}\n${all.length} message(s)\n\n${lines.join('\n')}`;
 }
 export async function archiveTicket(channel,ticket,by){
- const g=getGuild(channel.guild.id),id=g.config.ticketLogs||g.config.journaux?.channel||g.config.logs;if(!id)return false;
- const dest=await channel.guild.channels.fetch(id).catch(()=>null);if(!dest?.isTextBased?.())return false;
+ const g=getGuild(channel.guild.id),id=g.config.ticketLogs||g.config.journaux?.channel||g.config.logs;
+ const dmWanted=Boolean(by&&ticket?.owner&&g.config.ticketDmTranscript!==false);
+ if(!id&&!dmWanted)return false;
  const text=await ticketTranscript(channel).catch(()=>null);if(!text)return false;
- await dest.send({content:`🗂️ Transcription de **#${channel.name}**${ticket?.owner?` (ouvert par <@${ticket.owner}>)`:''}${by?` — supprimé par <@${by}>`:''}`,files:[new AttachmentBuilder(Buffer.from(text,'utf8'),{name:`ticket-${channel.name}.txt`})],allowedMentions:{parse:[]}}).catch(()=>{});
- return true;
+ const file=()=>new AttachmentBuilder(Buffer.from(text,'utf8'),{name:`ticket-${channel.name}.txt`});
+ let ok=false;
+ const dest=id?await channel.guild.channels.fetch(id).catch(()=>null):null;
+ if(dest?.isTextBased?.()){await dest.send({content:`🗂️ Transcription de **#${channel.name}**${ticket?.owner?` (ouvert par <@${ticket.owner}>)`:''}${by?` — supprimé par <@${by}>`:''}`,files:[file()],allowedMentions:{parse:[]}}).catch(()=>{});ok=true;}
+ // V31.5 : copie de la conversation envoyée en privé au membre lors de la suppression du ticket.
+ if(dmWanted){const u=await channel.client?.users?.fetch?.(ticket.owner).catch(()=>null);await u?.send?.({content:`🗂️ Ton ticket **#${channel.name}** sur **${channel.guild.name}** est fermé. Voici une copie de la conversation.`,files:[file()]}).catch(()=>{});}
+ return ok;
 }
 
 // ---------- Journaux d'événements ----------
