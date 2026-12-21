@@ -115,6 +115,14 @@ export async function announceUpcomingToGuild(guild){
  for(const id of [cfg.updateAnnouncementsLastChannel,...ids].filter(Boolean)){const c=await guild.channels.fetch(id).catch(()=>null);if(c?.isTextBased?.()&&typeof c.send==='function'&&c.permissionsFor?.(me)?.has(need)){channel=c;break;}}
  if(!channel){console.warn(`Annonce « à venir » impossible sur ${guild.name} : aucun salon où NexGuard peut écrire.`);return 0;}
  let published=0;
+ // Plusieurs annonces d'un coup : un seul message récapitulatif, pour ne pas inonder le salon.
+ if(todo.length>2){
+  const embed=new EmbedBuilder().setColor(0xf1c40f).setTitle(`📅 Feuille de route — ${todo.length} mises à jour à venir`)
+   .setDescription((todo.map(u=>`**V${u.version.split('.')[0]} — ${u.title}**\n${u.details.split('\n')[0]}`).join('\n\n')+'\n\n⚠️ Ces versions ne sont **pas encore disponibles** : elles arrivent une par une dans les prochains jours. Détails : `/updates`.').slice(0,4000))
+   .setFooter({text:'BGYT INC GAME STUDIO™ • Annonce officielle'}).setTimestamp();
+  try{await channel.send({content:'📢 **Mises à jour à venir !**',embeds:[embed],allowedMentions:{parse:[]}});cfg.updateAnnouncementsUpcomingSent.push(...todo.map(u=>u.version));save();return todo.length;}
+  catch(e){console.error(`Annonce future impossible (${guild.id}):`,e.message);return 0;}
+ }
  for(const upcoming of todo){
   const embed=new EmbedBuilder().setColor(0xf1c40f)
    .setTitle(`📅 À venir — NexGuard V${upcoming.version}`)

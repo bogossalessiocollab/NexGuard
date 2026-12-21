@@ -1,6 +1,57 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
 export const VERSION='31.0.0';
-export const UPCOMING=[];
+export const UPCOMING=[
+ {version:'32.0.0',title:'Sanctions automatiques',details:[
+  '⚖️ Avertissements qui montent tout seuls : par exemple 3 avertissements = exclusion temporaire, 5 = expulsion',
+  '🔧 Paliers réglables par chaque serveur dans /config panneau',
+  '📨 Le membre est prévenu en privé de chaque palier atteint',
+ ].join('\n')},
+ {version:'33.0.0',title:'Salons compteurs',details:[
+  '📊 Salons qui affichent en direct le nombre de membres, d’humains, de bots et de boosts',
+  '🔄 Mise à jour automatique, sans action du staff',
+  '⚙️ Création en un clic depuis /config panneau',
+ ].join('\n')},
+ {version:'34.0.0',title:'Messages programmés',details:[
+  '⏰ Annonces envoyées automatiquement à l’heure choisie (chaque jour, chaque semaine…)',
+  '📝 Texte ou encadré, dans le salon de ton choix',
+  '⏸️ Pause, modification et suppression depuis un panneau',
+ ].join('\n')},
+ {version:'35.0.0',title:'Starboard : les meilleurs messages',details:[
+  '⭐ Les messages qui reçoivent assez d’étoiles sont mis en avant dans un salon dédié',
+  '🔢 Nombre d’étoiles et salon réglables par serveur',
+  '🚫 Salons exclus et messages du staff protégés',
+ ].join('\n')},
+ {version:'36.0.0',title:'Banque et métiers',details:[
+  '🏦 Banque : dépose tes pièces à l’abri et gagne des intérêts chaque jour',
+  '💼 Métiers avec salaire et progression',
+  '📈 Classement des plus riches du serveur',
+ ].join('\n')},
+ {version:'37.0.0',title:'Casino+ : blackjack et roulette',details:[
+  '🃏 Blackjack contre NexGuard avec boutons (tirer, rester)',
+  '🎡 Roulette : rouge, noir, pair, impair ou numéro',
+  '🎰 Toujours avec la mise maximale réglable par le staff',
+ ].join('\n')},
+ {version:'38.0.0',title:'Niveaux+ : XP vocal et récompenses',details:[
+  '🎙️ Gagne de l’XP en discutant en vocal',
+  '🎁 Rôles et pièces offerts à chaque palier, réglables par le staff',
+  '🚫 Salons sans XP (bots, spam…)',
+ ].join('\n')},
+ {version:'39.0.0',title:'Candidatures pour recruter le staff',details:[
+  '📋 Formulaire de candidature avec tes propres questions',
+  '✅ Le staff accepte ou refuse avec un bouton, le rôle est donné automatiquement',
+  '📨 Le candidat reçoit la réponse en privé',
+ ].join('\n')},
+ {version:'40.0.0',title:'Événements avec inscriptions',details:[
+  '📅 Crée un événement avec date, places limitées et description',
+  '🙋 Les membres s’inscrivent avec un bouton, liste d’attente automatique',
+  '🔔 Rappel envoyé aux inscrits avant le début',
+ ].join('\n')},
+ {version:'41.0.0',title:'Rôles temporaires',details:[
+  '⏳ Donne un rôle pour une durée choisie (1 heure, 7 jours…)',
+  '🔄 NexGuard le retire tout seul à la fin, même après un redémarrage',
+  '📜 Liste des rôles temporaires en cours pour le staff',
+ ].join('\n')},
+];
 export const HISTORY=[
  {version:'31.0.0',title:'Réglages du serveur : tout se règle avec des boutons',changes:[
   '⚙️ Nouveau : /config panneau, un panneau de réglages visible uniquement par l’administrateur',
