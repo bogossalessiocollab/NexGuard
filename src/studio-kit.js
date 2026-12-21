@@ -7,6 +7,9 @@ import {tierOf} from './roles-organizer.js';
 import {snapshotGuild} from './security-v30.js';
 import {addFaq} from './tickets-faq.js';
 
+// Le kit n'est proposé que sur le serveur partenaire (demande du propriétaire).
+export const KIT_GUILDS=['1582134123793752236'];
+export const kitAllowed=id=>KIT_GUILDS.includes(String(id||''));
 const norm=s=>String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const hasWords=(name,words)=>{const n=` ${norm(name)} `;return words.every(w=>n.includes(w));};
 const E={flags:MessageFlags.Ephemeral,allowedMentions:{parse:[]}};
@@ -85,6 +88,7 @@ function ticketPanelText(guild){
 
 /** Installe le kit. Ne supprime rien ; les permissions existantes ne sont que complétées. */
 export async function applyKit(guild){
+ if(!kitAllowed(guild?.id))return {ok:false,error:'Le kit studio est réservé au serveur partenaire de NexGuard.'};
  const s=getGuild(guild.id);s.config??={};const me=guild.members.me;const done=[];const errors=[];
  if(!me?.permissions?.has?.([P.ManageChannels,P.ManageRoles]))return {ok:false,error:'NexGuard a besoin des permissions **Gérer les salons** et **Gérer les rôles**.'};
  try{const data=snapshotGuild(guild);s.backups??=[];const entry={name:`Avant le kit studio (${new Date().toLocaleDateString('fr-FR',{timeZone:'Europe/Brussels'})})`,at:Date.now(),by:'NexGuard',auto:true,data};

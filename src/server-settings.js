@@ -7,7 +7,7 @@ import {getGuild,save} from './store.js';
 import {addFaq,removeFaq,FAQ_MAX} from './tickets-faq.js';
 import {isExclusive,limitFor,roleOf} from './exclusive.js';
 import {planFromGuild,planText,applyRoles} from './roles-organizer.js';
-import {planKit,planKitText,applyKit} from './studio-kit.js';
+import {planKit,planKitText,applyKit,kitAllowed} from './studio-kit.js';
 import {COUNTERS,activeCounters,createCounter,removeCounter,updateCounters} from './counters.js';
 import {settings as sanctionSettings,stepText,stepInput,buildSteps,DEFAULT_STEPS} from './auto-sanctions.js';
 import {StringSelectMenuBuilder} from 'discord.js';
@@ -200,7 +200,7 @@ export function view(guild,s,page='accueil',notice=''){
     tg(s,'weekly'),
     new ButtonBuilder().setCustomId('ngcfg:page:tickets2').setEmoji('➕').setLabel('Plus d’options').setStyle(ButtonStyle.Primary)));
  }
- else if(page==='kit'){
+ else if(page==='kit'&&kitAllowed(guild?.id)){
   let plan=null;try{plan=guild?.roles?.cache?planKit(guild):null;}catch{}
   const k=s.config.studioKit;
   e.setTitle('🏗️ Kit studio Roblox').setDescription([
@@ -283,7 +283,7 @@ export function view(guild,s,page='accueil',notice=''){
    new ButtonBuilder().setCustomId(`ngcfg:page:${k}`).setEmoji(PAGES[k].emoji).setLabel(PAGES[k].label).setStyle(ButtonStyle.Primary))),
    new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ngcfg:page:compteurs').setEmoji('📊').setLabel(`Salons compteurs (${activeCounters(s).length})`).setStyle(ButtonStyle.Secondary),
     new ButtonBuilder().setCustomId('ngcfg:page:roles').setEmoji('🧩').setLabel('Organiser les rôles').setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId('ngcfg:page:kit').setEmoji('🏗️').setLabel('Kit studio Roblox').setStyle(ButtonStyle.Secondary)));
+    ...(kitAllowed(guild?.id)?[new ButtonBuilder().setCustomId('ngcfg:page:kit').setEmoji('🏗️').setLabel('Kit studio Roblox').setStyle(ButtonStyle.Secondary)]:[])));
   return {content:notice||null,embeds:[e],components:rows};
  }
  rows.push(nav(page));

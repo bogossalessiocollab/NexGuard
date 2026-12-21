@@ -30,6 +30,7 @@ Le propriétaire du bot (Alessio, BGYT INC GAME STUDIO™) parle français : tou
    - Tâches régulières : les ajouter à la boucle de 60 s dans `src/index.js`.
    - Serveurs partenaires (officiel 1500230360448106747, partenaire 1582134123793752236) : `src/exclusive.js`.
      Leur commande `/exclusif` est enregistrée seulement sur ces serveurs. Ne jamais retirer ces avantages.
+   - Le « Kit studio Roblox » (`src/studio-kit.js`) est réservé au serveur partenaire (`KIT_GUILDS`).
    - Les versions « .5 » (ex. 33.5.0) sont des ajouts faits à la demande : la version suivante reste la majeure + 1.
 4. Tests : ajouter `tests/vXX.test.js`, adapter `tests/tickets.test.js` (VERSION et liste UPCOMING), puis
    `sh scripts/test-sans-internet.sh` (imitation de discord.js, sans internet). Tout doit passer.
