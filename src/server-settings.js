@@ -7,6 +7,7 @@ import {getGuild,save} from './store.js';
 import {addFaq,removeFaq,FAQ_MAX} from './tickets-faq.js';
 import {isExclusive,limitFor,roleOf} from './exclusive.js';
 import {planFromGuild,planText,applyRoles} from './roles-organizer.js';
+import {planKit,planKitText,applyKit} from './studio-kit.js';
 import {COUNTERS,activeCounters,createCounter,removeCounter,updateCounters} from './counters.js';
 import {settings as sanctionSettings,stepText,stepInput,buildSteps,DEFAULT_STEPS} from './auto-sanctions.js';
 import {StringSelectMenuBuilder} from 'discord.js';
@@ -126,7 +127,7 @@ const warn=ok=>ok?'':' ⚠️';
 function nav(page){
  if(page==='tickets2')page='tickets';
  if(page==='sanctions')page='moderation';
- if(page==='compteurs'||page==='roles')page='accueil';
+ if(page==='compteurs'||page==='roles'||page==='kit')page='accueil';
  return new ActionRowBuilder().addComponents(Object.entries(PAGES).map(([k,v])=>
   new ButtonBuilder().setCustomId(`ngcfg:page:${k}`).setEmoji(v.emoji).setLabel(k==='accueil'?'Accueil':v.label.split(' ')[0]).setStyle(k===page?ButtonStyle.Primary:ButtonStyle.Secondary).setDisabled(k===page)));
 }
@@ -199,6 +200,18 @@ export function view(guild,s,page='accueil',notice=''){
     tg(s,'weekly'),
     new ButtonBuilder().setCustomId('ngcfg:page:tickets2').setEmoji('➕').setLabel('Plus d’options').setStyle(ButtonStyle.Primary)));
  }
+ else if(page==='kit'){
+  let plan=null;try{plan=guild?.roles?.cache?planKit(guild):null;}catch{}
+  const k=s.config.studioKit;
+  e.setTitle('🏗️ Kit studio Roblox').setDescription([
+   'Complète le serveur d’un studio Roblox **avec peu de salons** : bouton d’acceptation du règlement, rôles **Règlement accepté** et **Joueur·euse**, signature de la charte par les développeurs, support par tickets prêt à l’emploi, espace staff et journaux, salons tâches / bugs / ressources.',
+   '**Rien n’est supprimé** : les permissions existantes sont seulement complétées, et une sauvegarde est faite avant.',
+   k?.at?`\n✅ Déjà installé le <t:${Math.floor(k.at/1000)}:f> — tu peux le relancer pour compléter ce qui manque.`:'','',
+   plan?planKitText(plan):'Aperçu indisponible.'].join('\n').slice(0,4000));
+  rows.push(new ActionRowBuilder().addComponents(
+   new ButtonBuilder().setCustomId('ngcfg:kitapply').setEmoji('🏗️').setLabel(k?.at?'Compléter le serveur':'Installer le kit').setStyle(ButtonStyle.Success).setDisabled(!plan),
+   new ButtonBuilder().setCustomId('ngcfg:page:kit').setEmoji('🔄').setLabel('Actualiser l’aperçu').setStyle(ButtonStyle.Secondary)));
+ }
  else if(page==='roles'){
   let plan=null;try{plan=guild?.roles?.cache?planFromGuild(guild):null;}catch{}
   e.setTitle('🧩 Organiser les rôles de l’équipe').setDescription([
@@ -269,7 +282,8 @@ export function view(guild,s,page='accueil',notice=''){
   rows.push(new ActionRowBuilder().addComponents(['bienvenue','moderation','tickets','economie'].map(k=>
    new ButtonBuilder().setCustomId(`ngcfg:page:${k}`).setEmoji(PAGES[k].emoji).setLabel(PAGES[k].label).setStyle(ButtonStyle.Primary))),
    new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ngcfg:page:compteurs').setEmoji('📊').setLabel(`Salons compteurs (${activeCounters(s).length})`).setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId('ngcfg:page:roles').setEmoji('🧩').setLabel('Organiser les rôles').setStyle(ButtonStyle.Secondary)));
+    new ButtonBuilder().setCustomId('ngcfg:page:roles').setEmoji('🧩').setLabel('Organiser les rôles').setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId('ngcfg:page:kit').setEmoji('🏗️').setLabel('Kit studio Roblox').setStyle(ButtonStyle.Secondary)));
   return {content:notice||null,embeds:[e],components:rows};
  }
  rows.push(nav(page));
@@ -369,6 +383,13 @@ export async function handleServerSettings(i){
   const r=on?await removeCounter(i.guild,s,a).catch(e=>({ok:false,error:e.message})):await createCounter(i.guild,s,a).catch(e=>({ok:false,error:e.message}));
   if(r.ok)await logChange(i.guild,s,i.user,`compteur ${COUNTERS[a].label} ${on?'retiré':'ajouté'}`);
   await i.editReply(view(i.guild,s,'compteurs',r.ok?(on?`🗑️ Compteur ${COUNTERS[a].label} retiré.`:`✅ Compteur ${COUNTERS[a].label} ajouté : <#${r.channel}>.`):`⛔ ${String(r.error).slice(0,300)}`));return true;
+ }
+ if(kind==='kitapply'){
+  await i.deferUpdate();
+  const r=await applyKit(i.guild).catch(e=>({ok:false,error:e.message}));
+  if(r.ok)await logChange(i.guild,s,i.user,'kit studio Roblox installé');
+  const msg=r.error?`⛔ ${r.error}`:`✅ Kit installé : ${r.done.join(', ')}.${r.errors?.length?`\n⚠️ ${r.errors.slice(0,4).join('\n⚠️ ')}`:''}`.slice(0,1900);
+  await i.editReply(view(i.guild,getGuild(i.guildId),'kit',msg));return true;
  }
  if(kind==='rolesapply'){
   await i.deferUpdate();

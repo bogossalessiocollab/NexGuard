@@ -11,7 +11,7 @@ function B(json={}){const p=new Proxy({},{get(_,k){
 export class SlashCommandBuilder{constructor(){return B({});}}
 const anyObj=()=>new Proxy({},{get:(_,k)=>typeof k==='string'?k:undefined});
 export const PermissionFlagsBits=new Proxy({},{get:(_,k)=>1n});
-export const ChannelType=new Proxy({},{get:(_,k)=>0});
+export const ChannelType=new Proxy({GuildText:0,DM:1,GuildVoice:2,GroupDM:3,GuildCategory:4,GuildAnnouncement:5,AnnouncementThread:10,PublicThread:11,PrivateThread:12,GuildStageVoice:13,GuildDirectory:14,GuildForum:15,GuildMedia:16},{get:(t,k)=>t[k]??0});
 export const AuditLogEvent={ChannelDelete:12,RoleDelete:32,MemberBanAdd:22,MemberKick:20,WebhookCreate:50},ButtonStyle=anyObj(),TextInputStyle=anyObj(),ActivityType=anyObj(),PresenceUpdateStatus=anyObj(),Events=anyObj(),GatewayIntentBits=anyObj(),Partials=anyObj(),MessageFlags={Ephemeral:64},Routes={};
 class G{constructor(){return B({});}}
 export const AttachmentBuilder=G,UserSelectMenuBuilder=G,ChannelSelectMenuBuilder=G,RoleSelectMenuBuilder=G,ActionRowBuilder=G,ButtonBuilder=G,EmbedBuilder=G,ModalBuilder=G,StringSelectMenuBuilder=G,TextInputBuilder=G,REST=G,Client=G;

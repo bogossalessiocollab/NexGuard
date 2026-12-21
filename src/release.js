@@ -1,5 +1,5 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='33.7.0';
+export const VERSION='33.8.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
@@ -45,6 +45,13 @@ export const UPCOMING=[
  ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'33.8.0',title:'Kit studio Roblox',changes:[
+  '🏗️ Nouveau dans /config panneau : « Kit studio Roblox », qui complète un serveur de studio avec peu de salons',
+  '✅ Bouton « J’accepte le règlement » : rôles Règlement accepté et Joueur·euse donnés automatiquement',
+  '✍️ Les développeurs signent la charte avec un formulaire, la signature est envoyée aux fondateurs et gérants',
+  '🎫 Support prêt à l’emploi : panel, catégorie privée, journaux, questions et réponses FAQ adaptées à Roblox',
+  '📋 Salons tâches, bugs et ressources pour l’équipe, espace staff et journaux',
+  '🛟 Rien n’est supprimé et une sauvegarde est faite avant l’installation']},
  {version:'33.7.0',title:'Organisation des rôles en un clic',changes:[
   '🧩 Nouveau dans /config panneau : « Organiser les rôles »',
   '👑 Rangement automatique : Fondateurs → Gérants → Développeurs → Spécialités (builder, design, son, scénario, tests…)',
