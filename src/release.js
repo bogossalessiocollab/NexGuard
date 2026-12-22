@@ -1,13 +1,8 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='34.0.0';
+export const VERSION='35.0.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
- {version:'35.0.0',title:'Starboard : les meilleurs messages',details:[
-  '⭐ Les messages qui reçoivent assez d’étoiles sont mis en avant dans un salon dédié',
-  '🔢 Nombre d’étoiles et salon réglables par serveur',
-  '🚫 Salons exclus et messages du staff protégés',
- ].join('\n')},
  {version:'36.0.0',title:'Banque et métiers',details:[
   '🏦 Banque : dépose tes pièces à l’abri et gagne des intérêts chaque jour',
   '💼 Métiers avec salaire et progression',
@@ -40,6 +35,13 @@ export const UPCOMING=[
  ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'35.0.0',title:'Starboard : les meilleurs messages',changes:[
+  '⭐ Nouveau dans /config panneau : « Starboard », les messages qui reçoivent assez d’étoiles sont mis en avant dans un salon dédié',
+  '🔢 Seuil (1 à 50) et émoji réglables par serveur (⭐, 🔥 ou un émoji du serveur), le compteur se met à jour en direct',
+  '🙋 Les étoiles de l’auteur et des bots ne comptent pas, et deux réactions en même temps ne créent jamais de doublon',
+  '🚫 Salons exclus au choix, salons privés du staff et NSFW jamais recopiés dans le starboard',
+  '🗑️ Bouton « Retirer » réservé au staff, et un message supprimé disparaît aussi du starboard',
+  '🏆 Statistiques dans le panneau : messages mis en avant, record et membres les plus étoilés']},
  {version:'34.0.0',title:'Messages programmés',changes:[
   '⏰ Nouveau dans /config panneau : « Messages programmés », NexGuard publie tes annonces tout seul à l’heure choisie',
   '📅 Une fois, chaque jour, certains jours (lundi jeudi, en semaine, week-end), chaque mois ou toutes les N heures',

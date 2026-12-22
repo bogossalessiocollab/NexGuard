@@ -285,6 +285,7 @@ export function view(guild,s,page='accueil',notice=''){
    new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ngcfg:page:compteurs').setEmoji('📊').setLabel(`Salons compteurs (${activeCounters(s).length})`).setStyle(ButtonStyle.Secondary),
     new ButtonBuilder().setCustomId('ngcfg:page:roles').setEmoji('🧩').setLabel('Organiser les rôles').setStyle(ButtonStyle.Secondary),
     new ButtonBuilder().setCustomId('ngsched:open').setEmoji('⏰').setLabel(`Messages programmés (${scheduledList(s).length})`).setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId('ngstar:open').setEmoji('⭐').setLabel(`Starboard ${s.starboard?.enabled?'🟢':'🔴'}`).setStyle(ButtonStyle.Secondary),
     ...(kitAllowed(guild?.id)?[new ButtonBuilder().setCustomId('ngcfg:page:kit').setEmoji('🏗️').setLabel('Kit studio Roblox').setStyle(ButtonStyle.Secondary)]:[])));
   return {content:notice||null,embeds:[e],components:rows};
  }
