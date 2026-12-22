@@ -79,5 +79,6 @@ import {CHARTERS} from '../src/charters.js';
 test('V33.9.1 : la charte de NOCTURN est dans le message du règlement',()=>{
  const m=rulesMessage({id:'1582134123793752236',name:'NOCTURN Interactive Studios'});assert.equal(m.embeds.length,3);
  const other=rulesMessage({id:'123',name:'Autre'});assert.equal(other.embeds.length,1);
- let total=0;for(const c of CHARTERS['1582134123793752236']){assert.ok(c.title.length<=256&&c.description.length<=4096);total+=c.title.length+c.description.length;}assert.ok(total<5200);
+ const parts=CHARTERS['1582134123793752236'];let total=0;for(const c of parts){assert.ok(c.length<=4096);total+=c.length;}assert.ok(total<5300);
+ assert.ok(parts[0].startsWith('## <:regles:1540569121706610799> Règlement de NOCTURN Interactive Studios'));assert.ok(parts[1].endsWith('-# En cliquant sur **Accepter**, tu confirmes avoir lu et accepté ce règlement.'));
 });

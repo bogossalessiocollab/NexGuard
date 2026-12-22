@@ -72,11 +72,11 @@ export function rulesMessage(guild){
   .setDescription([`Tu as lu le règlement et la charte de **${guild.name}** ?`,'',
    '✅ **J’accepte le règlement** : tu reçois le rôle **Règlement accepté** et l’accès au serveur.',
    '✍️ **Signer la charte** (développeurs) : remplis ta signature officielle, elle est envoyée aux fondateurs et gérants. Le rôle de développeur est donné ensuite par l’équipe.'].join('\n'))
-  .setFooter({text:'En cliquant sur Accepter, tu confirmes avoir lu et accepté ce règlement.'});
+  .setFooter({text:'NexGuard • Accepter, c’est s’engager à respecter le règlement'});
  const row=new ActionRowBuilder().addComponents(
   new ButtonBuilder().setCustomId('ngrule:accept').setEmoji('✅').setLabel('J’accepte le règlement').setStyle(ButtonStyle.Success),
   new ButtonBuilder().setCustomId('ngrule:sign').setEmoji('✍️').setLabel('Signer la charte (développeurs)').setStyle(ButtonStyle.Primary));
- const charter=(charterOf(guild.id)||[]).map(c=>new EmbedBuilder().setColor(c.color).setTitle(c.title.slice(0,256)).setDescription(c.description.slice(0,4096)));
+ const charter=(charterOf(guild.id)||[]).map(text=>new EmbedBuilder().setColor(0x8e44ad).setDescription(String(text).slice(0,4096)));
  return {embeds:[...charter,e],components:[row]};
 }
 function ticketPanelText(guild){
