@@ -9,9 +9,9 @@ const json=x=>x?.toJSON?x.toJSON():x;
 const coll=arr=>{const m=new Map(arr.map(u=>[u.id,u]));m.filter=f=>{const r=new Map([...m].filter(([,v])=>f(v)));return r;};return m;};
 
 test('V35 : version publiée et annonce tenue',()=>{
- assert.equal(VERSION,'35.0.0');assert.equal(HISTORY[0].version,'35.0.0');
+ const h=HISTORY.find(x=>x.version==='35.0.0');assert.ok(h,'V35 dans l’historique');assert.ok(Number(VERSION.split('.')[0])>=35);
  assert.ok(!UPCOMING.some(u=>u.version==='35.0.0'));
- assert.ok(HISTORY[0].changes.length>=3&&HISTORY[0].changes.length<=7);
+ assert.ok(h.changes.length>=3&&h.changes.length<=7);
 });
 
 test('V35 : réglages par défaut',()=>{

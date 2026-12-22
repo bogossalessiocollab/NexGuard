@@ -268,7 +268,8 @@ export function view(guild,s,page='accueil',notice=''){
    `${on(getToggle(s,'jeux'))} Jeux · ${on(getToggle(s,'fun'))} Fun · ${on(getToggle(s,'niveaux'))} Niveaux`,
    '','Un module coupé désactive ses commandes sur ce serveur uniquement. Les pièces et l’XP des membres sont conservés.'].join('\n'));
   rows.push(new ActionRowBuilder().addComponents(['economie','casino','jeux','fun','niveaux'].map(k=>tg(s,k))),
-   new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ngcfg:modal:casino').setEmoji('🎰').setLabel('Mise maximale au casino').setStyle(ButtonStyle.Primary)));
+   new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ngcfg:modal:casino').setEmoji('🎰').setLabel('Mise maximale au casino').setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId('ngbank:cfg:open').setEmoji('🏦').setLabel('Banque et métiers').setStyle(ButtonStyle.Primary)));
  }
  else {
   page='accueil';

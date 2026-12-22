@@ -1,13 +1,8 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='35.0.0';
+export const VERSION='36.0.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
- {version:'36.0.0',title:'Banque et métiers',details:[
-  '🏦 Banque : dépose tes pièces à l’abri et gagne des intérêts chaque jour',
-  '💼 Métiers avec salaire et progression',
-  '📈 Classement des plus riches du serveur',
- ].join('\n')},
  {version:'37.0.0',title:'Casino+ : blackjack et roulette',details:[
   '🃏 Blackjack contre NexGuard avec boutons (tirer, rester)',
   '🎡 Roulette : rouge, noir, pair, impair ou numéro',
@@ -35,6 +30,14 @@ export const UPCOMING=[
  ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'36.0.0',title:'Banque et métiers',changes:[
+  '🏦 /economie banque : une vraie banque avec boutons (déposer, tout déposer, retirer — montant, 50 % ou « tout »)',
+  '📈 Intérêts chaque jour sur l’argent en banque, sans abus possible : un dépôt rapporte après une journée complète',
+  '🛡️ Les pièces en banque sont à l’abri : le casino et les achats utilisent seulement les pièces sur toi',
+  '💼 7 métiers à débloquer avec /economie travail (de Stagiaire à Directeur·rice), +5 % de salaire tous les 10 services',
+  '🏆 /economie classement : les plus riches du serveur (pièces + banque) et ta place',
+  '⚙️ Staff : /config panneau → Économie & jeux → « Banque et métiers » (taux, plafond par jour, salaires, statistiques)',
+  '💎 Serveurs partenaires : salaires ×2']},
  {version:'35.0.0',title:'Starboard : les meilleurs messages',changes:[
   '⭐ Nouveau dans /config panneau : « Starboard », les messages qui reçoivent assez d’étoiles sont mis en avant dans un salon dédié',
   '🔢 Seuil (1 à 50) et émoji réglables par serveur (⭐, 🔥 ou un émoji du serveur), le compteur se met à jour en direct',
