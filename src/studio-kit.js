@@ -6,6 +6,7 @@ import {getGuild,save} from './store.js';
 import {tierOf} from './roles-organizer.js';
 import {snapshotGuild} from './security-v30.js';
 import {addFaq} from './tickets-faq.js';
+import {charterOf} from './charters.js';
 
 // Le kit n'est proposé que sur le serveur partenaire (demande du propriétaire).
 export const KIT_GUILDS=['1582134123793752236'];
@@ -71,11 +72,12 @@ export function rulesMessage(guild){
   .setDescription([`Tu as lu le règlement et la charte de **${guild.name}** ?`,'',
    '✅ **J’accepte le règlement** : tu reçois le rôle **Règlement accepté** et l’accès au serveur.',
    '✍️ **Signer la charte** (développeurs) : remplis ta signature officielle, elle est envoyée aux fondateurs et gérants. Le rôle de développeur est donné ensuite par l’équipe.'].join('\n'))
-  .setFooter({text:'NexGuard • Accepter, c’est s’engager à respecter le règlement'});
+  .setFooter({text:'En cliquant sur Accepter, tu confirmes avoir lu et accepté ce règlement.'});
  const row=new ActionRowBuilder().addComponents(
   new ButtonBuilder().setCustomId('ngrule:accept').setEmoji('✅').setLabel('J’accepte le règlement').setStyle(ButtonStyle.Success),
   new ButtonBuilder().setCustomId('ngrule:sign').setEmoji('✍️').setLabel('Signer la charte (développeurs)').setStyle(ButtonStyle.Primary));
- return {embeds:[e],components:[row]};
+ const charter=(charterOf(guild.id)||[]).map(c=>new EmbedBuilder().setColor(c.color).setTitle(c.title.slice(0,256)).setDescription(c.description.slice(0,4096)));
+ return {embeds:[...charter,e],components:[row]};
 }
 function ticketPanelText(guild){
  return [`Bienvenue au support de **${guild.name}**.`,'',

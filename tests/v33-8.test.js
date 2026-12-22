@@ -74,3 +74,10 @@ test('V33.9 : rôles dangereux refusés',()=>{
  assert.equal(roleProblem({name:'Dev',position:2,permissions:{has:()=>false}},me,cl,false),'');
  assert.equal(canReview({user:{id:'o'},guild:{ownerId:'o'}}),true);
 });
+import {rulesMessage} from '../src/studio-kit.js';
+import {CHARTERS} from '../src/charters.js';
+test('V33.9.1 : la charte de NOCTURN est dans le message du règlement',()=>{
+ const m=rulesMessage({id:'1582134123793752236',name:'NOCTURN Interactive Studios'});assert.equal(m.embeds.length,3);
+ const other=rulesMessage({id:'123',name:'Autre'});assert.equal(other.embeds.length,1);
+ let total=0;for(const c of CHARTERS['1582134123793752236']){assert.ok(c.title.length<=256&&c.description.length<=4096);total+=c.title.length+c.description.length;}assert.ok(total<5200);
+});
