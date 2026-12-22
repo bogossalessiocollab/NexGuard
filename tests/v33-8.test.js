@@ -23,7 +23,8 @@ test('V33.8 : installation complète, sans rien supprimer, puis relance sans dou
  const {g,sent,channels,roles}=nocturn();const before=channels.size;const s=getGuild('1582134123793752236');s.config={};s.backups=[];
  const r=await applyKit(g);assert.deepEqual(r.errors,[]);assert.ok(r.ok);
  const names=[...channels.values()].map(c=>c.name);
- for(const n of ['📋・tâches','🐛・bugs','📦・ressources','🎫 SUPPORT','📩・ouvrir-un-ticket','🎫 TICKETS','🔒 STAFF','💼・staff','📜・logs'])assert.ok(names.includes(n),n);
+ for(const n of ['📋・tâches','🐛・bugs','📦・ressources','🗓️・planning','💡・idées','👀・aperçus','📊・sondages','🔊・vocal-staff','🎫 SUPPORT','📩・ouvrir-un-ticket','🎫 TICKETS','🔒 STAFF','💼・staff','📜・logs'])assert.ok(names.includes(n),n);
+ const ap=[...channels.values()].find(c=>c.name==='👀・aperçus');assert.equal(ap.parentId,[...channels.values()].find(c=>c.name.includes('COMMUNAUTÉ')).id);
  assert.ok([...roles.values()].some(x=>x.name===KIT.roles.accepted.name));assert.equal(s.config.rulesRoles.length,2);
  assert.ok(s.config.staffRole&&s.config.ticketCategory&&s.config.ticketLogs&&s.config.logs);assert.ok(s.ticketFaq.length>=2);assert.equal(s.backups.length,1);
  const rules=[...channels.values()].find(c=>c.name.includes('règlement'));assert.equal(rules.ow['1582134123793752236'].ViewChannel,true);assert.equal(rules.ow['1582134123793752236'].SendMessages,false);

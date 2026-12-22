@@ -23,7 +23,14 @@ export const KIT={
  devChannels:[
   {key:'taches',name:'📋・tâches',match:[['tache'],['todo'],['avancement']],topic:'Qui fait quoi : une tâche par message, avec ✅ quand c’est terminé.'},
   {key:'bugs',name:'🐛・bugs',match:[['bug']],topic:'Bugs trouvés dans Roblox Studio ou en test : où, comment le reproduire, capture.'},
-  {key:'ressources',name:'📦・ressources',match:[['ressource'],['asset']],topic:'Plugins, modèles, textures, sons et docs utiles (rien de volé, rien de leaké).'}
+  {key:'ressources',name:'📦・ressources',match:[['ressource'],['asset']],topic:'Plugins, modèles, textures, sons et docs utiles (rien de volé, rien de leaké).'},
+  {key:'planning',name:'🗓️・planning',match:[['planning'],['roadmap']],topic:'Objectifs, étapes et dates importantes du projet.'},
+  {key:'idees',name:'💡・idées',match:[['idee'],['idees']],topic:'Idées pour le jeu : une idée par message, l’équipe réagit avec 👍 ou 👎.'}
+ ],
+ // Salons de la communauté en lecture seule : seuls les fondateurs et gérants y publient.
+ communityChannels:[
+  {key:'apercus',name:'👀・aperçus',match:[['apercu'],['teaser'],['sneak']],topic:'Aperçus officiels du jeu, autorisés par le créateur ou un gérant.'},
+  {key:'sondages',name:'📊・sondages',match:[['sondage'],['vote']],topic:'Sondages du studio : réponds avec les réactions.'}
  ]
 };
 const findRole=(guild,matchers)=>[...guild.roles.cache.values()].find(r=>!r.managed&&matchers.some(m=>hasWords(r.name,m)));
@@ -41,6 +48,8 @@ export function planKit(guild){
  const det=findChannel(guild,[['detente'],['chill']],[ChannelType.GuildVoice]);if(det)out.update.push(`vocal ${det.name} : accès pour les joueurs`);
  const dev=findChannel(guild,[['developpement'],['development'],['dev']],[ChannelType.GuildCategory]);
  for(const c of KIT.devChannels){if(!findChannel(guild,c.match))out.create.push(`#${c.name}${dev?` dans ${dev.name}`:''}`);}
+ for(const c of KIT.communityChannels){if(!findChannel(guild,c.match))out.create.push(`#${c.name}${com?` dans ${com.name}`:''} (lecture seule pour les joueurs)`);}
+ if(!findChannel(guild,[['vocal','staff']],[ChannelType.GuildVoice]))out.create.push('vocal 🔊・vocal-staff dans 🔒 STAFF');
  if(!findChannel(guild,[['ouvrir','ticket'],['support']],[ChannelType.GuildText]))out.create.push('catégorie 🎫 SUPPORT + #📩・ouvrir-un-ticket (panel des tickets)');
  if(!findChannel(guild,[['ticket']],[ChannelType.GuildCategory])||!s.config?.ticketCategory)out.create.push('catégorie 🎫 TICKETS (privée, pour les tickets ouverts)');
  if(!findChannel(guild,[['staff']],[ChannelType.GuildText]))out.create.push('catégorie 🔒 STAFF + #💼・staff + #📜・logs');
@@ -126,6 +135,16 @@ export async function applyKit(guild){
    const ch=await guild.channels.create({name:c.name,type:ChannelType.GuildText,parent:dev?.id,topic:c.topic,reason:'Kit studio NexGuard'});
    if(dev)await ch.lockPermissions().catch(()=>{});}
  });
+ // Communauté : aperçus officiels et sondages (les joueurs lisent et réagissent, l'équipe dirigeante publie)
+ await step('salons aperçus et sondages',async()=>{
+  const com=findChannel(guild,[['communaute'],['community']],[ChannelType.GuildCategory]);
+  for(const c of KIT.communityChannels){if(findChannel(guild,c.match))continue;
+   await guild.channels.create({name:c.name,type:ChannelType.GuildText,parent:com?.id,topic:c.topic,reason:'Kit studio NexGuard',permissionOverwrites:[
+    {id:everyone,deny:[P.ViewChannel,P.SendMessages]},botAllow,
+    {id:accepted.id,allow:[P.ViewChannel,P.ReadMessageHistory,P.AddReactions],deny:[P.SendMessages,P.CreatePublicThreads,P.CreatePrivateThreads]},
+    ...team.filter(r=>tierOf(r.name)>=2).map(r=>({id:r.id,allow:[P.ViewChannel,P.ReadMessageHistory,P.AddReactions],deny:[P.SendMessages]})),
+    ...staff.map(r=>allowView(r.id,[P.SendMessages,P.EmbedLinks,P.AttachFiles]))]});}
+ });
  // Staff + journaux
  let logs;
  await step('espace staff et journaux',async()=>{
@@ -133,6 +152,7 @@ export async function applyKit(guild){
   const cat=await ensureCategory(guild,[['staff']],'🔒 STAFF',ow);
   await ensureText(guild,[['staff']],'💼・staff',cat);
   logs=await ensureText(guild,[['logs'],['journaux']],'📜・logs',cat);
+  if(!findChannel(guild,[['vocal','staff']],[ChannelType.GuildVoice]))await guild.channels.create({name:'🔊・vocal-staff',type:ChannelType.GuildVoice,parent:cat.id,reason:'Kit studio NexGuard'}).then(v=>v.lockPermissions?.().catch(()=>{})).catch(()=>{});
   if(!s.config.logs)s.config.logs=logs.id;
  });
  // Support et tickets
