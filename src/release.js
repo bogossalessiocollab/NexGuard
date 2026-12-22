@@ -1,13 +1,8 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='33.9.0';
+export const VERSION='34.0.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
- {version:'34.0.0',title:'Messages programmés',details:[
-  '⏰ Annonces envoyées automatiquement à l’heure choisie (chaque jour, chaque semaine…)',
-  '📝 Texte ou encadré, dans le salon de ton choix',
-  '⏸️ Pause, modification et suppression depuis un panneau',
- ].join('\n')},
  {version:'35.0.0',title:'Starboard : les meilleurs messages',details:[
   '⭐ Les messages qui reçoivent assez d’étoiles sont mis en avant dans un salon dédié',
   '🔢 Nombre d’étoiles et salon réglables par serveur',
@@ -45,6 +40,14 @@ export const UPCOMING=[
  ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'34.0.0',title:'Messages programmés',changes:[
+  '⏰ Nouveau dans /config panneau : « Messages programmés », NexGuard publie tes annonces tout seul à l’heure choisie',
+  '📅 Une fois, chaque jour, certains jours (lundi jeudi, en semaine, week-end), chaque mois ou toutes les N heures',
+  '📝 Texte simple ou encadré avec titre, mention facultative (everyone, here ou un rôle), variables {server}, {members} et {date}',
+  '⏸️ Pause, reprise, modification, aperçu, envoi immédiat et suppression depuis le panneau',
+  '🌍 Fuseau horaire réglable par serveur (Europe/Brussels par défaut), heure d’été gérée',
+  '🛡️ Permissions vérifiées, chaque changement noté dans les journaux, pause automatique si le salon devient inaccessible',
+  '💎 Serveurs partenaires : 25 messages programmés au lieu de 10']},
  {version:'33.9.0',title:'Tableau de bord en ligne',changes:[
   '🌐 Règle NexGuard depuis le site : https://nexguard-bot.netlify.app/dashboard/ (connexion avec Discord)',
   '⚙️ Tous les réglages : bienvenue, modération, sécurité, tickets, économie',

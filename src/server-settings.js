@@ -11,6 +11,7 @@ import {planKit,planKitText,applyKit,kitAllowed} from './studio-kit.js';
 import {COUNTERS,activeCounters,createCounter,removeCounter,updateCounters} from './counters.js';
 import {settings as sanctionSettings,stepText,stepInput,buildSteps,DEFAULT_STEPS} from './auto-sanctions.js';
 import {StringSelectMenuBuilder} from 'discord.js';
+import {list as scheduledList} from './scheduled-messages.js';
 
 const E={flags:MessageFlags.Ephemeral,allowedMentions:{parse:[]}};
 export const PAGES={
@@ -283,6 +284,7 @@ export function view(guild,s,page='accueil',notice=''){
    new ButtonBuilder().setCustomId(`ngcfg:page:${k}`).setEmoji(PAGES[k].emoji).setLabel(PAGES[k].label).setStyle(ButtonStyle.Primary))),
    new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ngcfg:page:compteurs').setEmoji('📊').setLabel(`Salons compteurs (${activeCounters(s).length})`).setStyle(ButtonStyle.Secondary),
     new ButtonBuilder().setCustomId('ngcfg:page:roles').setEmoji('🧩').setLabel('Organiser les rôles').setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId('ngsched:open').setEmoji('⏰').setLabel(`Messages programmés (${scheduledList(s).length})`).setStyle(ButtonStyle.Secondary),
     ...(kitAllowed(guild?.id)?[new ButtonBuilder().setCustomId('ngcfg:page:kit').setEmoji('🏗️').setLabel('Kit studio Roblox').setStyle(ButtonStyle.Secondary)]:[])));
   return {content:notice||null,embeds:[e],components:rows};
  }

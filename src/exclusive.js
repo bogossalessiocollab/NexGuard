@@ -12,7 +12,7 @@ export const isExclusive=id=>EXCLUSIVE_GUILDS.includes(String(id||''));
 export const roleOf=id=>String(id)===OFFICIAL_GUILD?'Serveur officiel':'Serveur partenaire';
 
 // Limites relevées pour les serveurs exclusifs.
-export const LIMITS={faq:{normal:15,exclusive:40},tickets:{normal:5,exclusive:10}};
+export const LIMITS={faq:{normal:15,exclusive:40},tickets:{normal:5,exclusive:10},scheduled:{normal:10,exclusive:25}};
 export const limitFor=(kind,guildId)=>isExclusive(guildId)?LIMITS[kind].exclusive:LIMITS[kind].normal;
 /** Multiplicateur d'XP et de pièces (×2 si le boost exclusif est actif). */
 export function boostOf(guildId,s=getGuild(guildId)){return isExclusive(guildId)&&s.config?.exclusiveBoost!==false?2:1;}
@@ -90,7 +90,7 @@ export async function handleExclusive(i){
    `${boostOf(i.guildId,s)===2?'🟢':'🔴'} **Bonus ×2** : XP des messages et récompenses de \`/economie\` doublées (\`/exclusif boost\`)`,
    '📣 **Annonces premium** : encadré coloré, grande image, mention (`/exclusif annonce`)',
    `🌐 **Annonces croisées** : un message publié sur les deux serveurs à la fois (\`/exclusif croisee\`) — salon : ${s.config.exclusiveCrossChannel?`<#${s.config.exclusiveCrossChannel}>`:'non choisi (`/exclusif salon`)'}`,
-   `🎫 **Limites relevées** : ${LIMITS.tickets.exclusive} tickets ouverts par membre (au lieu de ${LIMITS.tickets.normal}), ${LIMITS.faq.exclusive} réponses FAQ (au lieu de ${LIMITS.faq.normal})`,
+   `🎫 **Limites relevées** : ${LIMITS.tickets.exclusive} tickets ouverts par membre (au lieu de ${LIMITS.tickets.normal}), ${LIMITS.faq.exclusive} réponses FAQ (au lieu de ${LIMITS.faq.normal}), ${LIMITS.scheduled.exclusive} messages programmés (au lieu de ${LIMITS.scheduled.normal})`,
    `🚫 **Bannissements partagés** : ${({alerte:'alerte avec bouton',auto:'automatique'})[s.config.exclusiveBanSync]||'désactivés'} (\`/exclusif bans\`) + alerte quand un banni du partenaire arrive`,
    `🌉 **Pont entre staffs** : ${s.config.exclusiveBridge?`<#${s.config.exclusiveBridge}>`:'désactivé'} (\`/exclusif pont\`)`,
    `🤝 **Rôle partenaire** : ${s.config.exclusivePartnerRole?`<@&${s.config.exclusivePartnerRole}>`:'désactivé'} pour les membres présents sur les deux serveurs (\`/exclusif role\`)`,

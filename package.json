@@ -1,6 +1,6 @@
 {
   "name": "nexguard",
-  "version": "33.9.0",
+  "version": "34.0.0",
   "private": true,
   "type": "module",
   "scripts": {
