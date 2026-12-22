@@ -37,3 +37,8 @@ test('web : API protégée',async()=>{
   const cb=await fetch(base+'/api/callback?code=x&state=y',{redirect:'manual'});assert.equal(cb.status,302);assert.match(cb.headers.get('location'),/erreur=connexion/);
  }finally{srv.close();}
 });
+test('web : compteur public',async()=>{
+ const client={guilds:{cache:new Map([['a',{memberCount:10}],['b',{memberCount:5}]])},isReady:()=>true};
+ const srv=createWebServer(client);await new Promise(r=>srv.listen(0,'127.0.0.1',r));
+ try{const d=await (await fetch(`http://127.0.0.1:${srv.address().port}/api/stats`)).json();assert.deepEqual(d,{servers:2,members:15});}finally{srv.close();}
+});

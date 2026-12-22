@@ -130,6 +130,10 @@ export function createWebServer(client){
   try{
    if(rateLimited(ip))return send(res,429,{error:'Trop de requêtes, réessaie dans une minute.'});
    const url=new URL(req.url,'http://x');const path=url.pathname.replace(/\/+$/,'')||'/';
+   if(path==='/api/stats'){
+    const members=[...client.guilds.cache.values()].reduce((a,g)=>a+(g.memberCount||0),0);
+    return send(res,200,{servers:client.guilds.cache.size,members},{'Cache-Control':'public, max-age=300','Access-Control-Allow-Origin':'*'});
+   }
    if(path==='/api/health')return send(res,200,{ok:true,version:VERSION,guilds:client.guilds.cache.size,ready:client.isReady?.()??true});
    if(path==='/api/login'){
     if(!process.env.DISCORD_CLIENT_SECRET)return send(res,503,'La connexion n’est pas encore configurée (secret client manquant).');

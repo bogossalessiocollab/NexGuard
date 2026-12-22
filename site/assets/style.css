@@ -108,3 +108,5 @@ input[type=color]{width:60px;height:38px;border:1px solid var(--line);border-rad
 .pill a{color:var(--bad);text-decoration:none;margin-left:4px}
 .tabs{overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px}
 .tab{white-space:nowrap}
+.live{margin:6px 0 0;font-size:17px;color:var(--text)}
+.live b{color:var(--cyan)}
