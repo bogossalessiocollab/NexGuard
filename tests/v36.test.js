@@ -10,10 +10,10 @@ const T0=Date.UTC(2027,0,1,12);
 const fresh=()=>({config:{},v4:{users:{}}});
 
 test('V36 : version publiée et annonce tenue',()=>{
- assert.equal(VERSION,'36.0.0');assert.equal(HISTORY[0].version,'36.0.0');
+ const h=HISTORY.find(x=>x.version==='36.0.0');assert.ok(h,'V36 dans l’historique');assert.ok(Number(VERSION.split('.')[0])>=36);
  assert.ok(!UPCOMING.some(u=>u.version==='36.0.0'));
- assert.ok(HISTORY[0].changes.length>=3&&HISTORY[0].changes.length<=7);
- for(const c of HISTORY[0].changes)assert.ok(c.length<=200,c);
+ assert.ok(h.changes.length>=3&&h.changes.length<=7);
+ for(const c of h.changes)assert.ok(c.length<=200,c);
 });
 
 test('V36 : réglages par défaut',()=>{

@@ -12,6 +12,7 @@ import {COUNTERS,activeCounters,createCounter,removeCounter,updateCounters} from
 import {settings as sanctionSettings,stepText,stepInput,buildSteps,DEFAULT_STEPS} from './auto-sanctions.js';
 import {StringSelectMenuBuilder} from 'discord.js';
 import {list as scheduledList} from './scheduled-messages.js';
+import {statsLine as casinoStatsLine} from './casino-plus.js';
 
 const E={flags:MessageFlags.Ephemeral,allowedMentions:{parse:[]}};
 export const PAGES={
@@ -266,6 +267,7 @@ export function view(guild,s,page='accueil',notice=''){
    `${on(getToggle(s,'economie'))} Économie (pièces, boutique, quêtes)`,
    `${on(getToggle(s,'casino'))} Casino${getToggle(s,'economie')?'':' (coupé avec l’économie)'} · mise max : ${c.casinoMaxBet?c.casinoMaxBet.toLocaleString('fr-FR'):'illimitée'}`,
    `${on(getToggle(s,'jeux'))} Jeux · ${on(getToggle(s,'fun'))} Fun · ${on(getToggle(s,'niveaux'))} Niveaux`,
+   '',casinoStatsLine(s),
    '','Un module coupé désactive ses commandes sur ce serveur uniquement. Les pièces et l’XP des membres sont conservés.'].join('\n'));
   rows.push(new ActionRowBuilder().addComponents(['economie','casino','jeux','fun','niveaux'].map(k=>tg(s,k))),
    new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ngcfg:modal:casino').setEmoji('🎰').setLabel('Mise maximale au casino').setStyle(ButtonStyle.Primary),

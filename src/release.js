@@ -1,13 +1,8 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='36.0.0';
+export const VERSION='37.0.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
- {version:'37.0.0',title:'Casino+ : blackjack et roulette',details:[
-  '🃏 Blackjack contre NexGuard avec boutons (tirer, rester)',
-  '🎡 Roulette : rouge, noir, pair, impair ou numéro',
-  '🎰 Toujours avec la mise maximale réglable par le staff',
- ].join('\n')},
  {version:'38.0.0',title:'Niveaux+ : XP vocal et récompenses',details:[
   '🎙️ Gagne de l’XP en discutant en vocal',
   '🎁 Rôles et pièces offerts à chaque palier, réglables par le staff',
@@ -30,6 +25,13 @@ export const UPCOMING=[
  ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'37.0.0',title:'Casino+ : blackjack et roulette',changes:[
+  '🃏 /casino blackjack : une vraie partie contre NexGuard avec boutons (tirer, rester, doubler, rejouer)',
+  '🂡 Règles classiques : le croupier tire jusqu’à 17, blackjack payé 3 pour 2, égalité = mise rendue',
+  '🎡 /casino roulette européenne : rouge, noir, pair, impair, 1-18, 19-36, douzaines (×3) ou numéro plein (×36)',
+  '🛡️ Partie enregistrée : un redémarrage ne fait rien perdre, une partie abandonnée se termine seule après 10 minutes',
+  '🎰 Toujours la mise maximale du staff, et le casino utilise seulement les pièces sur toi (la banque reste à l’abri)',
+  '📊 Staff : /config panneau → Économie & jeux affiche les parties jouées et le bilan du casino']},
  {version:'36.0.0',title:'Banque et métiers',changes:[
   '🏦 /economie banque : une vraie banque avec boutons (déposer, tout déposer, retirer — montant, 50 % ou « tout »)',
   '📈 Intérêts chaque jour sur l’argent en banque, sans abus possible : un dépôt rapporte après une journée complète',

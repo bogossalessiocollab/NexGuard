@@ -107,6 +107,8 @@ export const v21JSON=[
   .addSubcommand(s=>s.setName('pileface').setDescription('Double ou rien').addIntegerOption(o=>o.setName('mise').setDescription('10 à 5000').setRequired(true).setMinValue(10).setMaxValue(5000)).addStringOption(o=>o.setName('choix').setDescription('Pile ou face').setRequired(true).addChoices({name:'Pile',value:'pile'},{name:'Face',value:'face'})))
   .addSubcommand(s=>s.setName('des').setDescription('Ton dé contre celui de NexGuard').addIntegerOption(o=>o.setName('mise').setDescription('10 à 5000').setRequired(true).setMinValue(10).setMaxValue(5000)))
   .addSubcommand(s=>s.setName('machine').setDescription('Machine à sous').addIntegerOption(o=>o.setName('mise').setDescription('10 à 5000').setRequired(true).setMinValue(10).setMaxValue(5000)))
+  .addSubcommand(s=>s.setName('blackjack').setDescription('Blackjack contre NexGuard avec boutons (tirer, rester, doubler)').addIntegerOption(o=>o.setName('mise').setDescription('10 à 5000').setRequired(true).setMinValue(10).setMaxValue(5000)))
+  .addSubcommand(s=>s.setName('roulette').setDescription('Roulette : rouge, noir, pair, impair, douzaine ou numéro').addIntegerOption(o=>o.setName('mise').setDescription('10 à 5000').setRequired(true).setMinValue(10).setMaxValue(5000)).addStringOption(o=>o.setName('pari').setDescription('Sur quoi tu mises').setRequired(true).addChoices({name:'Rouge (×2)',value:'rouge'},{name:'Noir (×2)',value:'noir'},{name:'Pair (×2)',value:'pair'},{name:'Impair (×2)',value:'impair'},{name:'1 à 18 (×2)',value:'manque'},{name:'19 à 36 (×2)',value:'passe'},{name:'1re douzaine 1-12 (×3)',value:'douzaine1'},{name:'2e douzaine 13-24 (×3)',value:'douzaine2'},{name:'3e douzaine 25-36 (×3)',value:'douzaine3'},{name:'Numéro plein (×36)',value:'numero'})).addIntegerOption(o=>o.setName('numero').setDescription('Pour un numéro plein : 0 à 36').setMinValue(0).setMaxValue(36)))
   .addSubcommand(s=>s.setName('solde').setDescription('Voir tes pièces'))
   .toJSON(),
 ];
@@ -128,7 +130,7 @@ export async function handleV21(i,client){
  if(cmd==='protection'){await protection(i,g,o,sub);return true;}
  if(cmd==='boutique'){await boutique(i,g,o,sub);return true;}
  if(cmd==='quete'){await quete(i,g,sub);return true;}
- if(cmd==='casino'){await casino(i,g,o,sub);return true;}
+ if(cmd==='casino'){if(sub==='blackjack'||sub==='roulette')return false;await casino(i,g,o,sub);return true;}
  return false;
 }
 
