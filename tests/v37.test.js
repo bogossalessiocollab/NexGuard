@@ -13,7 +13,7 @@ const T0=Date.UTC(2027,0,1,12);
 const deck=(...draws)=>draws.reverse();
 
 test('V37 : version publiée et annonce tenue',()=>{
- assert.ok(VERSION.startsWith('37.'));assert.ok(HISTORY.some(h=>h.version==='37.0.0'));
+ assert.ok(Number(VERSION.split('.')[0])>=37);assert.ok(HISTORY.some(h=>h.version==='37.0.0'));
  assert.ok(!UPCOMING.some(u=>u.version==='37.0.0'));
  const h=HISTORY.find(x=>x.version==='37.0.0');assert.ok(h.changes.length>=3&&h.changes.length<=7);
  for(const c of h.changes)assert.ok(c.length<=200,c);

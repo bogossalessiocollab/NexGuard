@@ -275,7 +275,8 @@ export function view(guild,s,page='accueil',notice=''){
    '','Un module coupé désactive ses commandes sur ce serveur uniquement. Les pièces et l’XP des membres sont conservés.'].join('\n'));
   rows.push(new ActionRowBuilder().addComponents(['economie','casino','jeux','fun','niveaux'].map(k=>tg(s,k))),
    new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ngcfg:modal:casino').setEmoji('🎰').setLabel('Mise maximale au casino').setStyle(ButtonStyle.Primary),
-    new ButtonBuilder().setCustomId('ngbank:cfg:open').setEmoji('🏦').setLabel('Banque et métiers').setStyle(ButtonStyle.Primary)));
+    new ButtonBuilder().setCustomId('ngbank:cfg:open').setEmoji('🏦').setLabel('Banque et métiers').setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId('ngxp:open').setEmoji('⭐').setLabel('Niveaux+ (vocal, paliers)').setStyle(ButtonStyle.Primary)));
  }
  else {
   page='accueil';

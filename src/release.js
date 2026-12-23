@@ -1,13 +1,8 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='37.1.0';
+export const VERSION='38.0.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
- {version:'38.0.0',title:'Niveaux+ : XP vocal et récompenses',details:[
-  '🎙️ Gagne de l’XP en discutant en vocal',
-  '🎁 Rôles et pièces offerts à chaque palier, réglables par le staff',
-  '🚫 Salons sans XP (bots, spam…)',
- ].join('\n')},
  {version:'39.0.0',title:'Candidatures pour recruter le staff',details:[
   '📋 Formulaire de candidature avec tes propres questions',
   '✅ Le staff accepte ou refuse avec un bouton, le rôle est donné automatiquement',
@@ -50,6 +45,14 @@ export const UPCOMING=[
  ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'38.0.0',title:'Niveaux+ : XP vocal et récompenses',changes:[
+  '🎙️ XP vocal : chaque minute passée à discuter en vocal rapporte de l’XP (3 par minute, plafond de 180 par jour, réglables)',
+  '🛡️ Sans abus : il faut être au moins 2 dans le salon, ni muet ni sourd, et le salon AFK ne compte jamais',
+  '🎁 Paliers : pièces et/ou rôle offerts au niveau de ton choix, jamais versés deux fois',
+  '🚫 Salons sans XP (bots, spam…) : ni les messages ni le vocal n’y rapportent d’XP',
+  '📣 Annonce des passages de niveau là où le membre parle, dans un salon choisi, ou pas du tout',
+  '⚙️ Staff : /config panneau → Économie & jeux → « Niveaux+ » (statistiques et membres les plus actifs en vocal)',
+  '💎 Serveurs partenaires : XP vocal ×2']},
  {version:'37.1.0',title:'Tickets : réponses au nom de NexGuard Officiel',changes:[
   '🎫 Les réponses rapides du staff s’affichent au nom de « NexGuard Officiel » : le pseudo du staff n’apparaît plus',
   '🔎 L’équipe garde la trace de qui a répondu dans chaque ticket',
