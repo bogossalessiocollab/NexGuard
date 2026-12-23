@@ -36,6 +36,7 @@ const TOGGLES={
  ping:{page:'tickets2',label:'Mention du staff'},
  dmtranscript:{page:'tickets2',label:'Copie en MP'},
  faq:{page:'tickets2',label:'FAQ auto'},
+ anon:{page:'tickets2',label:'Nom officiel'},
  economie:{page:'economie',label:'Économie'},
  jeux:{page:'economie',label:'Jeux'},
  casino:{page:'economie',label:'Casino'},
@@ -65,6 +66,7 @@ export function getToggle(s,key){
   case 'ping':return c.ticketPingStaff!==false;
   case 'dmtranscript':return c.ticketDmTranscript!==false;
   case 'faq':return !c.ticketFaqOff;
+  case 'anon':return c.ticketStaffAnonymous!==false;
   case 'economie':return s.modules?.economie!==false&&s.features?.economy!==false;
   case 'jeux':return s.modules?.jeux!==false&&s.features?.games!==false;
   case 'casino':return !c.casinoOff;
@@ -89,6 +91,7 @@ export function flipToggle(s,key){
   case 'ping':c.ticketPingStaff=next;break;
   case 'dmtranscript':c.ticketDmTranscript=next;break;
   case 'faq':c.ticketFaqOff=!next;break;
+  case 'anon':c.ticketStaffAnonymous=next;break;
   case 'casino':c.casinoOff=!next;break;
   case 'economie':case 'jeux':case 'fun':case 'niveaux':{
    s.modules??={};s.modules[key]=next;
@@ -255,9 +258,10 @@ export function view(guild,s,page='accueil',notice=''){
    `${on(c.ticketPingStaff!==false)} Mentionner le rôle du staff à chaque nouveau ticket (toujours fait pour les tickets urgents)`,
    `${on(c.ticketDmTranscript!==false)} Envoyer au membre une copie de la conversation quand son ticket est supprimé`,
    `${on(!c.ticketFaqOff)} FAQ automatique : NexGuard propose une réponse quand la demande contient tes mots-clés`,
+   `${on(c.ticketStaffAnonymous!==false)} Nom officiel : les réponses rapides et messages du staff s’affichent au nom de « NexGuard Officiel » (pseudo caché)`,
    '',`**Réponses FAQ** (${faq.length}/${faqMax}) :`,
    ...(faq.length?faq.map(x=>`• **${x.title}** — ${x.keys.slice(0,5).join(', ')} · proposée ${x.used||0} fois, utile ${x.solved||0} fois`):['Aucune pour l’instant. Ajoute la première avec le bouton ➕.'])].join('\n').slice(0,4000));
-  rows.push(new ActionRowBuilder().addComponents(['ping','dmtranscript','faq'].map(k=>tg(s,k))),
+  rows.push(new ActionRowBuilder().addComponents(['ping','dmtranscript','faq','anon'].map(k=>tg(s,k))),
    new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ngcfg:modal:faq').setEmoji('➕').setLabel('Ajouter une réponse FAQ').setStyle(ButtonStyle.Primary).setDisabled(faq.length>=faqMax),
     new ButtonBuilder().setCustomId('ngcfg:page:tickets:back').setEmoji('⬅️').setLabel('Retour aux tickets').setStyle(ButtonStyle.Secondary)));
   if(faq.length)rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId('ngcfg:faqdel').setPlaceholder('🗑️ Supprimer une réponse FAQ…').addOptions(faq.slice(0,25).map(x=>({label:x.title.slice(0,100),value:x.id,description:x.keys.join(', ').slice(0,100)})))));

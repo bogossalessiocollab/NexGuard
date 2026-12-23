@@ -1,5 +1,5 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='37.0.0';
+export const VERSION='37.1.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
@@ -50,6 +50,10 @@ export const UPCOMING=[
  ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'37.1.0',title:'Tickets : réponses au nom de NexGuard Officiel',changes:[
+  '🎫 Les réponses rapides du staff s’affichent au nom de « NexGuard Officiel » : le pseudo du staff n’apparaît plus',
+  '🔎 L’équipe garde la trace de qui a répondu dans chaque ticket',
+  '⚙️ Réglable : /config panneau → Tickets → Plus d’options → Nom officiel (ou sur le tableau de bord)']},
  {version:'37.0.0',title:'Casino+ : blackjack et roulette',changes:[
   '🃏 /casino blackjack : une vraie partie contre NexGuard avec boutons (tirer, rester, doubler, rejouer)',
   '🂡 Règles classiques : le croupier tire jusqu’à 17, blackjack payé 3 pour 2, égalité = mise rendue',

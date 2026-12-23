@@ -102,6 +102,7 @@ const SECTIONS=[
   {type:'toggle',key:'ping',label:'Mentionner le staff à chaque ticket'},
   {type:'toggle',key:'dmtranscript',label:'Copie de la conversation en privé'},
   {type:'toggle',key:'faq',label:'FAQ automatique'},
+  {type:'toggle',key:'anon',label:'Réponses au nom « NexGuard Officiel »',help:'Le pseudo du staff est caché dans les tickets'},
   {type:'toggle',key:'weekly',label:'Rapport du lundi'}]},
  {title:'🪙 Économie et jeux',fields:[
   {type:'toggle',key:'economie',label:'Économie'},

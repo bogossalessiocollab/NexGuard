@@ -56,7 +56,7 @@ const MANAGE=0x20n,ADMIN=0x8n;
 export function canManageFromOAuth(g){try{const p=BigInt(g.permissions||'0');return g.owner||(p&ADMIN)===ADMIN||(p&MANAGE)===MANAGE;}catch{return false;}}
 
 // ---------- Réglages exposés au tableau de bord ----------
-export const TOGGLE_KEYS=['antispam','antiraid','automod','antinuke','raidauto','invites','autosanctions','weekly','ping','dmtranscript','faq','economie','casino','jeux','fun','niveaux'];
+export const TOGGLE_KEYS=['antispam','antiraid','automod','antinuke','raidauto','invites','autosanctions','weekly','ping','dmtranscript','faq','anon','economie','casino','jeux','fun','niveaux'];
 export const CHANNEL_KEYS={welcome:'text',goodbye:'text',logs:'text',ticketLogs:'text',ticketCategory:'category'};
 export const ROLE_KEYS=['autoRole','staffRole'];
 export function settingsOf(s){

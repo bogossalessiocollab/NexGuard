@@ -1,7 +1,7 @@
 // NexGuard V30 — Outils du staff dans les tickets : menu par catégories, bibliothèque de réponses rapides
 // avec aperçu complet, réponses personnelles, « faire parler le bot » et nouveaux outils.
 import {PermissionFlagsBits as P,ChannelType,ActionRowBuilder,ButtonBuilder,ButtonStyle,StringSelectMenuBuilder,ChannelSelectMenuBuilder,ModalBuilder,TextInputBuilder,TextInputStyle,EmbedBuilder,MessageFlags} from 'discord.js';
-import {save} from './store.js';
+import {save,getGuild} from './store.js';
 
 const E={flags:MessageFlags.Ephemeral};
 const ts=(t,f='f')=>`<t:${Math.floor(t/1000)}:${f}>`;
@@ -14,7 +14,7 @@ const cut=(s,n)=>{s=String(s);return s.length>n?s.slice(0,n-1)+'…':s;};
 // ---------- Bibliothèque de réponses rapides (6 thèmes) ----------
 export const REPLY_THEMES=[
  {key:'accueil',label:'👋 Accueil',replies:[
-  'Bonjour {membre} ! Merci d’avoir ouvert un ticket, je m’appelle {staff} et je m’occupe de ta demande.',
+  'Bonjour {membre} ! Merci d’avoir ouvert un ticket, l’équipe s’occupe de ta demande.',
   'Bienvenue sur le support de {serveur} ! Explique-nous ta situation en détail, on lit tout attentivement.',
   'Salut {membre} ! Ton ticket {ticket} est bien pris en charge. Je reviens vers toi très vite.',
   'Merci pour ton message {membre} ! Je regarde ça tout de suite.',
@@ -64,7 +64,7 @@ export const REPLY_THEMES=[
 ];
 export const REPLY_COUNT=REPLY_THEMES.reduce((a,t)=>a+t.replies.length,0);
 /** Remplace {membre}, {staff}, {serveur}, {ticket}. */
-export function fillReply(text,{owner,staff,guild,number}){return String(text).replaceAll('{membre}',owner?`<@${owner}>`:'').replaceAll('{staff}',staff?`<@${staff}>`:'').replaceAll('{serveur}',guild||'').replaceAll('{ticket}',number?`#${number}`:'');}
+export function fillReply(text,{owner,staff,staffName,guild,number}){return String(text).replaceAll('{membre}',owner?`<@${owner}>`:'').replaceAll('{staff}',staff?`<@${staff}>`:(staffName||'l’équipe')).replaceAll('{serveur}',guild||'').replaceAll('{ticket}',number?`#${number}`:'');}
 /** Retrouve une réponse à partir de sa clé : b:<thème>:<n>, s:<n> (serveur) ou p:<n> (perso). */
 export function replyByKey(key,s,userId){
  const [k,a,b]=String(key).split(':');
@@ -140,7 +140,7 @@ export async function handleStaffV30(i,s,t){
  if(id.startsWith('ng:toolcat:')){const g=id.split(':')[2];if(!TOOL_GROUPS[g])return true;await i.update({content:`🛠️ **${TOOL_GROUPS[g].label}**`,components:[groupButtons(),row(toolMenu(g))],embeds:[]});return true;}
  if(id==='ng:tool'&&!NEW_TOOLS.includes(i.values[0]))return false;
  if(id!=='ng:tool'&&!OWN.some(p=>id.startsWith(p)))return false;
- const ctx={owner:t.owner,staff:i.user.id,guild:i.guild.name,number:t.number};
+ const ctx={owner:t.owner,staff:isAnonymous(s)?null:i.user.id,staffName:OFFICIAL_NAME,guild:i.guild.name,number:t.number};
  const a=id==='ng:tool'?i.values[0]:null;
 
  // ----- Réponses rapides -----
@@ -163,7 +163,7 @@ export async function handleStaffV30(i,s,t){
   const key=i.values[0];const text=replyByKey(key,s,i.user.id);
   if(!text){await i.update({content:'Réponse introuvable.',components:[],embeds:[]});return true;}
   const k=key.replaceAll(':','.');
-  await i.update({content:'👀 **Aperçu** — voici exactement ce qui sera envoyé :',embeds:[new EmbedBuilder().setColor(0x2f7bff).setAuthor({name:`${i.member?.displayName||i.user.username} • Équipe`,iconURL:i.user.displayAvatarURL()}).setDescription(fillReply(text,ctx))],components:[row(btn(`ng:rsend:${k}`,'✅ Envoyer',ButtonStyle.Success),btn(`ng:redit:${k}`,'✏️ Modifier avant d’envoyer',ButtonStyle.Primary),btn('ng:toolcat:communication','↩️ Retour',ButtonStyle.Secondary))]});return true;
+  await i.update({content:'👀 **Aperçu** — voici exactement ce qui sera envoyé :',embeds:[new EmbedBuilder().setColor(0x2f7bff).setAuthor(staffAuthor(i,s)).setDescription(fillReply(text,ctx))],components:[row(btn(`ng:rsend:${k}`,'✅ Envoyer',ButtonStyle.Success),btn(`ng:redit:${k}`,'✏️ Modifier avant d’envoyer',ButtonStyle.Primary),btn('ng:toolcat:communication','↩️ Retour',ButtonStyle.Secondary))]});return true;
  }
  if(id.startsWith('ng:rsend:')||id.startsWith('ng:redit:')){
   const key=id.split(':')[2].replaceAll('.',':');const text=replyByKey(key,s,i.user.id);if(!text){await i.update({content:'Réponse introuvable.',components:[],embeds:[]});return true;}
@@ -183,7 +183,7 @@ export async function handleStaffV30(i,s,t){
  if(id==='ng:speaksubmit'){
   const text=i.fields.getTextInputValue('text'),title=i.fields.getTextInputValue('title'),color=i.fields.getTextInputValue('color'),sign=/^o/i.test(i.fields.getTextInputValue('sign')||'');
   if(color&&!/^#?[0-9a-f]{6}$/i.test(color)){await i.reply({content:'Couleur invalide : utilise un code comme #2f7bff.',...E});return true;}
-  const payload=title?{embeds:[new EmbedBuilder().setColor(color?parseInt(color.replace('#',''),16):0x2f7bff).setTitle(title).setDescription(text).setFooter(sign?{text:`— ${i.member?.displayName||i.user.username}, équipe ${i.guild.name}`}:null)]}:{content:sign?`${text}\n\n— *${i.member?.displayName||i.user.username}, équipe ${i.guild.name}*`:text};
+  const payload=title?{embeds:[new EmbedBuilder().setColor(color?parseInt(color.replace('#',''),16):0x2f7bff).setTitle(title).setDescription(text).setFooter(sign?{text:isAnonymous(s)?`— ${OFFICIAL_NAME}, ${i.guild.name}`:`— ${i.member?.displayName||i.user.username}, équipe ${i.guild.name}`}:null)]}:{content:sign?`${text}\n\n— *${i.member?.displayName||i.user.username}, équipe ${i.guild.name}*`:text};
   const m=await i.channel.send({...payload,allowedMentions:{users:[t.owner]}});(t.botMessages??=[]).push(m.id);if(t.botMessages.length>20)t.botMessages.shift();(t.notes??=[]).push({by:i.user.id,text:`🗣️ A fait parler le bot : ${cut(title||text,150)}`,at:Date.now()});save();
   await i.reply({content:'🗣️ Message envoyé par NexGuard.',...E});return true;
  }
@@ -233,4 +233,13 @@ export async function handleStaffV30(i,s,t){
  if(id==='ng:blsubmit'){s.ticketBlacklist??={};s.ticketBlacklist[t.owner]={by:i.user.id,reason:i.fields.getTextInputValue('reason'),at:Date.now()};(t.notes??=[]).push({by:i.user.id,text:`🚫 Mis en liste noire : ${i.fields.getTextInputValue('reason')}`,at:Date.now()});save();await i.reply({content:'🚫 Ce membre ne pourra plus ouvrir de ticket (retire-le avec le même outil ou /ticketpanel listenoire).',...E});return true;}
  return false;
 }
-async function sendAsStaff(i,text){await i.channel.send({embeds:[new EmbedBuilder().setColor(0x2f7bff).setAuthor({name:`${i.member?.displayName||i.user.username} • Équipe`,iconURL:i.user.displayAvatarURL()}).setDescription(String(text).slice(0,4000))],allowedMentions:{parse:['users']}});}
+/** V37.1 : par défaut, les réponses du staff s'affichent au nom de « NexGuard Officiel » (pseudo du staff caché). */
+export const OFFICIAL_NAME='NexGuard Officiel';
+export const isAnonymous=s=>s?.config?.ticketStaffAnonymous!==false;
+export function staffAuthor(i,s){return isAnonymous(s)?{name:OFFICIAL_NAME,iconURL:i.client?.user?.displayAvatarURL?.()||undefined}:{name:`${i.member?.displayName||i.user.username} • Équipe`,iconURL:i.user.displayAvatarURL()};}
+async function sendAsStaff(i,text){
+ const s=getGuild(i.guildId);
+ await i.channel.send({embeds:[new EmbedBuilder().setColor(0x2f7bff).setAuthor(staffAuthor(i,s)).setDescription(String(text).slice(0,4000))],allowedMentions:{parse:['users']}});
+ // Le staff reste identifiable pour l'équipe : réponse notée dans le ticket (visible dans les outils du staff).
+ const t=s.tickets?.[i.channelId];if(t){t.staffReplies??=[];t.staffReplies.push({by:i.user.id,at:Date.now()});if(t.staffReplies.length>50)t.staffReplies.shift();if(!t.firstResponse)t.firstResponse=Date.now();save();}
+}
