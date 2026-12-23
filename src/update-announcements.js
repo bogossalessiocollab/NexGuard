@@ -108,7 +108,7 @@ async function announcementTargets(guild,cfg){
 export async function announceUpcomingToGuild(guild){
  const state=getGuild(guild.id), cfg=state.config;
  cfg.updateAnnouncementsUpcomingSent ??= [];
- const todo=UPCOMING.filter(u=>!cfg.updateAnnouncementsUpcomingSent.includes(u.version));
+ const todo=UPCOMING.filter(u=>!u.silent&&!cfg.updateAnnouncementsUpcomingSent.includes(u.version));// silent : visible dans /updates, sans message sur les serveurs
  if(!todo.length||cfg.updateAnnouncementsDisabled)return 0;
  const {me,need,ids}=await announcementTargets(guild,cfg);if(!me)return 0;
  let channel=null;

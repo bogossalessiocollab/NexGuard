@@ -34,12 +34,17 @@ Le propriétaire du bot (Alessio, BGYT INC GAME STUDIO™) parle français : tou
    - Les versions « .5 » (ex. 33.5.0) sont des ajouts faits à la demande : la version suivante reste la majeure + 1.
 4. Tests : ajouter `tests/vXX.test.js`, adapter `tests/tickets.test.js` (VERSION et liste UPCOMING), puis
    `sh scripts/test-sans-internet.sh` (imitation de discord.js, sans internet). Tout doit passer.
-5. `src/release.js` : `VERSION`, nouvelle entrée en tête de `HISTORY` (titre + 3 à 7 lignes avec émojis), retirer la
+5. Feuille de route visible : `UPCOMING` doit toujours contenir **au moins 5 versions à venir**, pour que `/updates`
+   montre ce qui arrive. Après avoir retiré la version publiée, ajoute à la fin de `UPCOMING` les idées suivantes du
+   carnet (version = dernière version de la liste + 1, `title`, `details` de 2 ou 3 lignes) avec **`silent:true`** :
+   elles s'affichent dans `/updates` sans envoyer de message sur les serveurs. Coche-les dans le carnet seulement quand
+   elles sont publiées, et publie toujours la plus petite version de `UPCOMING` en premier.
+6. `src/release.js` : `VERSION`, nouvelle entrée en tête de `HISTORY` (titre + 3 à 7 lignes avec émojis), retirer la
    version de `UPCOMING`. `package.json` : même version.
-6. Commit (message « NexGuard VXX.0.0 : … ») puis push sur `main`.
-7. Le bot vérifie GitHub toutes les 2 minutes, installe la version, redémarre en quelques secondes et publie le patch note
+7. Commit (message « NexGuard VXX.0.0 : … ») puis push sur `main`.
+8. Le bot vérifie GitHub toutes les 2 minutes, installe la version, redémarre en quelques secondes et publie le patch note
    sur tous les serveurs. Rien d'autre à faire, **pas de redémarrage manuel** (risque de blocage Discord).
-8. Prévenir le propriétaire : 3 à 5 lignes en français (nom de la version, ce qu'elle apporte, où la régler,
+9. Prévenir le propriétaire : 3 à 5 lignes en français (nom de la version, ce qu'elle apporte, où la régler,
    ce qui n'a pas pu être vérifié).
 
 Une publication sur 7 est une version « Stabilité » : relire le code récent, corriger les bugs trouvés, renforcer les

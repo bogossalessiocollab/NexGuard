@@ -23,6 +23,31 @@ export const UPCOMING=[
   '🔄 NexGuard le retire tout seul à la fin, même après un redémarrage',
   '📜 Liste des rôles temporaires en cours pour le staff',
  ].join('\n')},
+ {version:'42.0.0',title:'Suggestions+',silent:true,details:[
+  '💡 Votes 👍/👎 sur chaque suggestion',
+  '✅ Statut accepté, refusé ou en cours donné par le staff',
+  '📌 Salon dédié et suivi des idées',
+ ].join('\n')},
+ {version:'43.0.0',title:'Réponses automatiques',silent:true,details:[
+  '🤖 Le staff choisit des mots déclencheurs',
+  '💬 NexGuard répond tout seul avec le message prévu',
+  '⚙️ Réglage dans /config panneau',
+ ].join('\n')},
+ {version:'44.0.0',title:'Messages épinglés automatiques',silent:true,details:[
+  '📌 Un message qui reste toujours en bas d’un salon',
+  '🔁 Remis en place après chaque nouveau message',
+  '🧹 Idéal pour les règles d’un salon',
+ ].join('\n')},
+ {version:'45.0.0',title:'Salons vocaux temporaires',silent:true,details:[
+  '🎙️ « Crée ta salle » : un vocal privé en un clic',
+  '🧹 Supprimé tout seul quand il est vide',
+  '🔒 Le créateur gère sa salle',
+ ].join('\n')},
+ {version:'46.0.0',title:'Jeu du compteur',silent:true,details:[
+  '🔢 Compter à tour de rôle dans un salon',
+  '🏆 Record du serveur',
+  '❌ Une erreur et tout recommence',
+ ].join('\n')},
 ];
 export const HISTORY=[
  {version:'37.0.0',title:'Casino+ : blackjack et roulette',changes:[
