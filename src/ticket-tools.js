@@ -2,7 +2,7 @@
 import {PermissionFlagsBits as P,ActionRowBuilder,ButtonBuilder,ButtonStyle,StringSelectMenuBuilder,UserSelectMenuBuilder,ModalBuilder,TextInputBuilder,TextInputStyle,EmbedBuilder,MessageFlags} from 'discord.js';
 import {getGuild,save} from './store.js';
 import {archiveTicket,bumpStaffStat,addCase,parseDuree,dureeTexte} from './v21.js';
-import {handleStaffV30,isV30Id,announce,archiveHistory} from './ticket-staff-v30.js';
+import {handleStaffV30,isV30Id,announce,archiveHistory,isRequesterId,handleRequester,onDuty} from './ticket-staff-v30.js';
 import {onWarning} from './auto-sanctions.js';
 export {archiveHistory};
 
@@ -59,6 +59,7 @@ export function isStaff(i,s){return i.user.id===i.guild.ownerId||i.memberPermiss
 export async function handleTicketTools(i,s,t,client){
  const id=i.customId;
  if(id.startsWith('ng:rate:'))return rate(i,s,id);
+ if(isRequesterId(id))return handleRequester(i,s,t);
  if(!isV30Id(id)&&!['ng:adduser','ng:remuser','ng:transfer','ng:prio','ng:quick','ng:notesubmit','ng:renamesubmit','ng:tags','ng:status','ng:remindsubmit','ng:dmsubmit','ng:sanction','ng:closesubmit'].includes(id))return false;
  if(!isStaff(i,s)){await i.reply({content:'Réservé au staff.',...E});return true;}
  if(await handleStaffV30(i,s,t))return true;
@@ -75,7 +76,7 @@ export async function handleTicketTools(i,s,t,client){
   if(a==='add'||a==='remove'||a==='transfer'){const sel=new UserSelectMenuBuilder().setCustomId(a==='add'?'ng:adduser':a==='remove'?'ng:remuser':'ng:transfer').setPlaceholder(a==='transfer'?'Membre du staff':'Choisis un membre').setMinValues(1).setMaxValues(1);await i.update({content:a==='add'?'➕ Qui ajouter au ticket ?':a==='remove'?'➖ Qui retirer du ticket ?':'🔁 À qui confier le ticket ?',components:[row(sel)]});return true;}
   if(a==='priority'){const menu=new StringSelectMenuBuilder().setCustomId('ng:prio').setPlaceholder('Nouvelle priorité').addOptions(Object.entries(PRIORITIES).map(([value,label])=>({label:label.substring(label.indexOf(' ')+1),value,emoji:label.split(' ')[0]})));await i.update({content:'⚡ Nouvelle priorité :',components:[row(menu)]});return true;}
   if(a==='ping'){await i.update({content:'🔔 Relance envoyée.',components:[]});await i.channel.send({content:`🔔 <@${t.owner}>, l’équipe attend ta réponse pour continuer.`,allowedMentions:{users:[t.owner]}});return true;}
-  if(a==='autoclose'){t.autoCloseAt=Date.now()+86400e3;t.autoCloseBy=i.user.id;save();await i.update({content:'⏳ Fermeture automatique programmée.',components:[]});await i.channel.send({content:`⏳ <@${t.owner}>, sans réponse de ta part ${ts(t.autoCloseAt,'R')}, ce ticket sera fermé automatiquement.`,allowedMentions:{users:[t.owner]}});return true;}
+  if(a==='autoclose'){t.autoCloseAt=Date.now()+86400e3;t.autoCloseFirm=false;t.autoCloseBy=i.user.id;save();await i.update({content:'⏳ Fermeture automatique programmée.',components:[]});await i.channel.send({content:`⏳ <@${t.owner}>, sans réponse de ta part ${ts(t.autoCloseAt,'R')}, ce ticket sera fermé automatiquement.`,allowedMentions:{users:[t.owner]}});return true;}
   if(a==='transcript'){await i.update({content:'📄 Transcription en cours…',components:[]});const ok=await archiveTicket(i.channel,t,null).catch(()=>false);await i.editReply({content:ok?'📄 Transcription envoyée dans le salon des journaux.':'Aucun salon de journaux : configure-le avec /ticketpanel logs.'});return true;}
   if(a==='list'){const open=sortOpenTickets(s.tickets).slice(0,20);await i.update({content:`📋 **Tickets ouverts (${sortOpenTickets(s.tickets).length})**\n${open.map(([cid,x])=>`${(PRIORITIES[x.priority]||'').split(' ')[0]} ${x.number?`#${x.number} `:''}<#${cid}> • <@${x.owner}> • ${x.claimedBy?`pris par <@${x.claimedBy}>`:'**non pris**'} • ${ts(x.created,'R')}${x.waiting?` • ${STATUSES[x.waiting]}`:''}${x.tags?.length?` • ${x.tags.map(k=>TAGS[k]?.split(' ')[0]).join('')}`:''}`).join('\n').slice(0,1900)||'Aucun ticket ouvert. 🎉'}`,components:[]});return true;}
   if(a==='tags'){const menu=new StringSelectMenuBuilder().setCustomId('ng:tags').setPlaceholder('Étiquettes du ticket').setMinValues(0).setMaxValues(Object.keys(TAGS).length).addOptions(Object.entries(TAGS).map(([value,label])=>({label:label.substring(label.indexOf(' ')+1),value,emoji:label.split(' ')[0],default:(t.tags||[]).includes(value)})));await i.update({content:'🔖 Choisis les étiquettes (tu peux en cocher plusieurs) :',components:[row(menu)]});return true;}
@@ -156,7 +157,7 @@ export async function onTicketMessage(m){
  t.lastMessage=Date.now();
  if(!t.firstResponseAt&&m.author.id!==t.owner){const st=s.config.staffRole;const isSt=m.member?.permissions?.has(P.ManageChannels)||(st&&m.member?.roles?.cache?.has(st));if(isSt){t.firstResponseAt=Date.now();s.staffStats??={};const x=s.staffStats[m.author.id]??={};(x.firstResponses??=[]).push(minutesBetween(t.created,t.firstResponseAt));if(x.firstResponses.length>200)x.firstResponses.shift();save();}}
  if(t.waiting==='membre'&&m.author.id===t.owner){t.waiting=null;save();}
- if(t.autoCloseAt&&m.author.id===t.owner){t.autoCloseAt=null;save();await m.channel.send({content:'✅ Merci pour ta réponse : la fermeture automatique est annulée.',allowedMentions:{parse:[]}}).catch(()=>{});}
+ if(t.autoCloseAt&&!t.autoCloseFirm&&m.author.id===t.owner){t.autoCloseAt=null;save();await m.channel.send({content:'✅ Merci pour ta réponse : la fermeture automatique est annulée.',allowedMentions:{parse:[]}}).catch(()=>{});}
 }
 /** Rappels du staff, alertes de délai et fermetures automatiques. */
 export async function scanTicketAutoClose(client){
@@ -165,12 +166,12 @@ export async function scanTicketAutoClose(client){
   for(const [cid,t] of Object.entries(s.tickets||{})){
    const due=(t.reminders||[]).filter(r=>r.at<=Date.now());
    if(due.length){t.reminders=t.reminders.filter(r=>r.at>Date.now());save();const c=await guild.channels.fetch(cid).catch(()=>null);for(const r of due)await c?.send?.({content:`⏰ <@${r.by}>, rappel pour ce ticket${r.text?` : ${r.text}`:'.'}`,allowedMentions:{users:[r.by]}}).catch(()=>{});}
-   if(t.status==='open'&&!t.claimedBy&&!t.slaAlerted&&s.config.staffRole&&Date.now()-t.created>(SLA_MINUTES[t.priority]||120)*60000){t.slaAlerted=true;save();const c=await guild.channels.fetch(cid).catch(()=>null);await c?.send?.({content:`⏱️ <@&${s.config.staffRole}> ce ticket ${PRIORITIES[t.priority]||''} attend depuis ${dureeTexte(Date.now()-t.created)} sans prise en charge.`,allowedMentions:{roles:[s.config.staffRole]}}).catch(()=>{});}
+   if(t.status==='open'&&!t.claimedBy&&!t.slaAlerted&&s.config.staffRole&&Date.now()-t.created>(SLA_MINUTES[t.priority]||120)*60000){t.slaAlerted=true;save();const c=await guild.channels.fetch(cid).catch(()=>null);const duty=onDuty(s);await c?.send?.({content:`⏱️ ${duty.length?duty.map(u=>`<@${u}>`).join(' '):`<@&${s.config.staffRole}>`} ce ticket ${PRIORITIES[t.priority]||''} attend depuis ${dureeTexte(Date.now()-t.created)} sans prise en charge.`,allowedMentions:duty.length?{users:duty}:{roles:[s.config.staffRole]}}).catch(()=>{});}
    if(!t.autoCloseAt||t.autoCloseAt>Date.now()||t.status==='closed')continue;
-   t.autoCloseAt=null;t.status='closed';t.closedAt=Date.now();t.closedBy=t.autoCloseBy||null;save();
+   const firm=t.autoCloseFirm;t.autoCloseAt=null;t.autoCloseFirm=false;t.status='closed';t.closedAt=Date.now();t.closedBy=t.autoCloseBy||null;save();
    const c=await guild.channels.fetch(cid).catch(()=>null);if(!c)continue;
    await c.permissionOverwrites.edit(t.owner,{SendMessages:false}).catch(()=>{});
-   await c.send({content:'🔒 Ticket fermé automatiquement (pas de réponse sous 24 h). Le staff peut le rouvrir ou le supprimer.',components:[row(btn('ng:reopen','Réouvrir',ButtonStyle.Success),btn('ng:delete','Supprimer',ButtonStyle.Danger))]}).catch(()=>{});
+   await c.send({content:firm?'🔒 Ticket fermé : le demandeur a confirmé que son problème est résolu. Le staff':'🔒 Ticket fermé automatiquement (pas de réponse sous 24 h). Le staff peut le rouvrir ou le supprimer.',components:[row(btn('ng:reopen','Réouvrir',ButtonStyle.Success),btn('ng:delete','Supprimer',ButtonStyle.Danger))]}).catch(()=>{});
    if(!t.rating)await c.send({content:`<@${t.owner}>, comment s’est passé ton ticket ?`,components:[ratingRow(cid)],allowedMentions:{users:[t.owner]}}).catch(()=>{});
   }
  }

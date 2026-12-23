@@ -86,7 +86,8 @@ export const TOOL_GROUPS={
   ['screenshot','📎 Demander une capture','Message prêt pour obtenir une capture d’écran'],
   ['dm','✉️ Message privé','Écrire au demandeur en MP'],
   ['colleague','🆘 Appeler un collègue','Demander de l’aide au reste du staff'],
-  ['pin','📌 Épingler un message','Épingler un message important du ticket']]},
+  ['pin','📌 Épingler un message','Épingler un message important du ticket'],
+  ['form','📝 Envoyer un formulaire','Le demandeur remplit un questionnaire clair (bug, paiement…)']]},
  gestion:{label:'🗂️ Gestion',tools:[
   ['info','ℹ️ Infos du ticket','Demandeur, historique, notes internes'],
   ['note','📝 Note interne','Visible seulement par le staff'],
@@ -102,7 +103,9 @@ export const TOOL_GROUPS={
   ['remind','⏰ Me rappeler','Rappel pour toi dans ce ticket'],
   ['transcript','📄 Transcription','Envoyer la conversation dans les journaux'],
   ['clean','🧹 Nettoyer','Supprimer les anciens messages du bot'],
-  ['silent','🕵️ Mode discret','Les actions ne sont plus annoncées dans le ticket']]},
+  ['silent','🕵️ Mode discret','Les actions ne sont plus annoncées dans le ticket'],
+  ['handoff','🤝 Passation','Résumé complet du ticket pour un collègue'],
+  ['duty','🟢 Ma disponibilité','Dire au bot si tu es disponible pour les tickets']]},
  membre:{label:'👤 Membre',tools:[
   ['history','🗂️ Historique du membre','Ses anciens tickets, notes et sanctions'],
   ['add','➕ Ajouter un membre','Donner accès au ticket'],
@@ -113,7 +116,8 @@ export const TOOL_GROUPS={
  cloture:{label:'🔒 Clôture',tools:[
   ['autoclose','⏳ Fermeture auto 24 h','Fermer sans réponse sous 24 h'],
   ['closereason','🔒 Fermer avec une raison','Raison envoyée en MP au demandeur'],
-  ['escalate','🚨 Escalader','Appeler les responsables']]},
+  ['escalate','🚨 Escalader','Appeler les responsables'],
+  ['resolvecheck','✅ Demander si c’est résolu','Le demandeur confirme, puis fermeture automatique']]},
 };
 export const ALL_TOOLS=Object.values(TOOL_GROUPS).flatMap(g=>g.tools.map(t=>t[0]));
 const emojiOf=l=>l.split(' ')[0],textOf=l=>l.substring(l.indexOf(' ')+1);
@@ -129,8 +133,8 @@ export function archiveHistory(s,t){
  if(h.length>25)h.splice(0,h.length-25);save();
 }
 
-const OWN=['ng:toolcat:','ng:rtheme','ng:rpick','ng:rsend:','ng:redit:','ng:reditsubmit:','ng:speaksubmit','ng:editbotsubmit','ng:myadd','ng:myaddsubmit','ng:mydel','ng:pinsubmit','ng:movecat','ng:blsubmit'];
-const NEW_TOOLS=['reply','myreplies','speak','editbot','delbot','screenshot','colleague','pin','move','clean','silent','history','lock','blacklist'];
+const OWN=['ng:toolcat:','ng:rtheme','ng:rpick','ng:rsend:','ng:redit:','ng:reditsubmit:','ng:speaksubmit','ng:editbotsubmit','ng:myadd','ng:myaddsubmit','ng:mydel','ng:pinsubmit','ng:movecat','ng:blsubmit','ng:formpick','ng:formfill:','ng:formsubmit:','ng:res:'];
+const NEW_TOOLS=['reply','myreplies','speak','editbot','delbot','screenshot','colleague','pin','move','clean','silent','history','lock','blacklist','form','handoff','duty','resolvecheck'];
 
 /** Outils V30. Retourne true si l'interaction est traitée (sinon les outils V23/V24 prennent le relais). */
 export const isV30Id=id=>id==='ng:tools'||id==='ng:tool'||OWN.some(p=>id.startsWith(p));
@@ -144,6 +148,7 @@ export async function handleStaffV30(i,s,t){
  const a=id==='ng:tool'?i.values[0]:null;
 
  // ----- Réponses rapides -----
+ if(await handleV38Tools(i,s,t,a))return true;
  if(a==='reply'){
   const themes=REPLY_THEMES.map((th,k)=>({label:`${textOf(th.label)} (${th.replies.length})`,value:`b:${k}`,emoji:emojiOf(th.label)}));
   if(s.config.ticketReplies?.length)themes.push({label:`Réponses du serveur (${s.config.ticketReplies.length})`,value:'s',emoji:'🏠'});
@@ -197,7 +202,7 @@ export async function handleStaffV30(i,s,t){
 
  // ----- Autres outils -----
  if(a==='screenshot'){await i.update({content:'📎 Demande envoyée.',components:[],embeds:[]});await i.channel.send({content:`📎 <@${t.owner}>, peux-tu envoyer une **capture d’écran** du problème ? Fais glisser l’image dans ce salon ou utilise le bouton ➕ à gauche de la zone de message. Pense à masquer tes informations personnelles.`,allowedMentions:{users:[t.owner]}});return true;}
- if(a==='colleague'){const r=s.config.staffRole;await i.update({content:'🆘 Tes collègues sont prévenus.',components:[],embeds:[]});await i.channel.send({content:`🆘 <@${i.user.id}> demande l’aide d’un collègue sur ce ticket${r?` — <@&${r}>`:''}.`,allowedMentions:{roles:r?[r]:[]}});return true;}
+ if(a==='colleague'){const r=s.config.staffRole;const duty=onDuty(s).filter(u=>u!==i.user.id);await i.update({content:duty.length?`🆘 ${duty.length} collègue(s) disponible(s) prévenu(s).`:'🆘 Tes collègues sont prévenus.',components:[],embeds:[]});await i.channel.send({content:`🆘 <@${i.user.id}> demande l’aide d’un collègue sur ce ticket${duty.length?` — ${duty.map(u=>`<@${u}>`).join(' ')}`:r?` — <@&${r}>`:''}.`,allowedMentions:duty.length?{users:duty}:{roles:r?[r]:[]}});return true;}
  if(a==='pin'){await i.showModal(modal('ng:pinsubmit','Épingler un message',input('msg','Lien ou ID du message (vide = dernier)',TextInputStyle.Short,{req:false,max:200})));return true;}
  if(id==='ng:pinsubmit'){
   const raw=i.fields.getTextInputValue('msg').trim();let m=null;
@@ -241,5 +246,67 @@ async function sendAsStaff(i,text){
  const s=getGuild(i.guildId);
  await i.channel.send({embeds:[new EmbedBuilder().setColor(0x2f7bff).setAuthor(staffAuthor(i,s)).setDescription(String(text).slice(0,4000))],allowedMentions:{parse:['users']}});
  // Le staff reste identifiable pour l'équipe : réponse notée dans le ticket (visible dans les outils du staff).
- const t=s.tickets?.[i.channelId];if(t){t.staffReplies??=[];t.staffReplies.push({by:i.user.id,at:Date.now()});if(t.staffReplies.length>50)t.staffReplies.shift();if(!t.firstResponse)t.firstResponse=Date.now();save();}
+ const t=s.tickets?.[i.channelId];if(t){t.staffReplies??=[];t.staffReplies.push({by:i.user.id,at:Date.now()});if(t.staffReplies.length>50)t.staffReplies.shift();if(!t.firstResponse)t.firstResponse=Date.now();}
+ s.staffStats??={};const st=s.staffStats[i.user.id]??={};st.replies=(st.replies||0)+1;save();
+}
+
+// ---------- V38.5 : formulaires, passation, disponibilité, confirmation de résolution ----------
+export const FORMS={
+ bug:{label:'🐞 Signalement de bug',fields:[['what','Que se passe-t-il exactement ?',1],['steps','Étapes pour reproduire le problème',1],['device','Appareil et plateforme (PC, mobile…)',0],['since','Depuis quand ?',0],['proof','Lien vers une capture (facultatif)',0,false]]},
+ paiement:{label:'💳 Problème de paiement',fields:[['item','Qu’as-tu acheté ?',0],['date','Date de l’achat',0],['method','Moyen de paiement (jamais de numéro)',0],['tx','Identifiant de la commande (facultatif)',0,false],['issue','Décris le problème',1]]},
+ signalement:{label:'🚩 Signaler un membre',fields:[['who','Pseudo ou identifiant du membre',0],['what','Que s’est-il passé ?',1],['where','Dans quel salon ?',0],['when','Quand ? (date et heure)',0],['proof','Preuves : liens de messages ou captures',1,false]]},
+ partenariat:{label:'🤝 Demande de partenariat',fields:[['name','Nom du serveur ou du projet',0],['invite','Lien d’invitation Discord',0],['members','Nombre de membres',0],['offer','Ce que tu proposes',1],['why','Pourquoi un partenariat avec nous ?',1]]},
+ candidature:{label:'🧑‍💼 Candidature staff',fields:[['dispo','Tes disponibilités (jours et heures)',0],['exp','Ton expérience de modération',1],['why','Pourquoi veux-tu rejoindre l’équipe ?',1],['situation','Comment gères-tu un conflit entre membres ?',1],['other','Autre chose à ajouter ? (facultatif)',1,false]]},
+};
+export const onDuty=s=>Object.entries(s.staffDuty||{}).filter(([,v])=>v?.on).map(([u])=>u);
+export function formModal(key){const f=FORMS[key];return modal(`ng:formsubmit:${key}`,cut(f.label.substring(f.label.indexOf(' ')+1),45),...f.fields.map(([id,label,para,req=true])=>input(id,cut(label,45),para?TextInputStyle.Paragraph:TextInputStyle.Short,{req,max:para?1000:200})));}
+export function handoffEmbed(s,t,{ownerMsgs=0,staffMsgs=0,lastOwner=null}={}){
+ const st=t.waiting?({membre:'⏸️ En attente du membre',tiers:'⏸️ En attente d’un tiers',resolu:'✅ Résolu, à confirmer'}[t.waiting]||t.waiting):t.status==='closed'?'🔒 Fermé':t.claimedBy?'🟢 En cours':'🕓 Pas encore pris en charge';
+ const prio={faible:'🟢 Faible',moyen:'🟡 Moyen',urgent:'🔴 Urgent'}[t.priority]||'—';
+ const first=t.firstResponseAt||t.firstResponse;
+ const e=new EmbedBuilder().setColor(0x14b8a6).setTitle(`🤝 Passation du ticket${t.number?` #${t.number}`:''}`).addFields(
+  {name:'Demandeur',value:`<@${t.owner}>`,inline:true},{name:'En charge',value:t.claimedBy?`<@${t.claimedBy}>`:'Personne',inline:true},{name:'Priorité',value:prio,inline:true},
+  {name:'Statut',value:st,inline:true},{name:'Ouvert',value:t.created?ts(t.created,'R'):'—',inline:true},{name:'Première réponse',value:first&&t.created?`${Math.max(0,Math.round((first-t.created)/60000))} min`:'Pas encore',inline:true},
+  {name:'Motif',value:cut(t.reason||t.category||'—',1000)},
+  {name:'Messages récents',value:`👤 ${ownerMsgs} du demandeur · 🛡️ ${staffMsgs} du staff`,inline:true},{name:'Étiquettes',value:(t.tags||[]).join(', ')||'Aucune',inline:true});
+ if(lastOwner)e.addFields({name:'💬 Dernier message du demandeur',value:cut(lastOwner,1000)});
+ const forms=(t.forms||[]).slice(-2);for(const f of forms)e.addFields({name:`📝 ${FORMS[f.key]?.label||'Formulaire'}`,value:cut(f.answers.map(([l,v])=>`**${l}** ${v}`).join('\n'),1000)});
+ const notes=(t.notes||[]).slice(-5);e.addFields({name:'📝 Notes internes',value:cut(notes.map(n=>`• <@${n.by}> : ${n.text}`).join('\n')||'Aucune',1000)});
+ return e;
+}
+async function handleV38Tools(i,s,t,a){
+ const id=i.customId;
+ if(a==='form'){await i.update({content:'📝 Quel formulaire envoyer au demandeur ?',embeds:[],components:[row(new StringSelectMenuBuilder().setCustomId('ng:formpick').setPlaceholder('Choisis un formulaire').addOptions(Object.entries(FORMS).map(([value,f])=>({label:f.label.substring(f.label.indexOf(' ')+1),value,emoji:f.label.split(' ')[0],description:cut(f.fields.map(x=>x[1]).join(' · '),100)}))))]});return true;}
+ if(id==='ng:formpick'){const key=i.values[0];const f=FORMS[key];if(!f)return true;
+  await i.update({content:`📝 Formulaire **${f.label}** envoyé.`,components:[]});
+  await i.channel.send({content:`<@${t.owner}>`,embeds:[new EmbedBuilder().setColor(0x2f7bff).setAuthor(staffAuthor(i,s)).setTitle(f.label).setDescription('Pour traiter ta demande plus vite, merci de remplir ce court formulaire. Clique sur le bouton ci-dessous : une fenêtre s’ouvre.\n\n'+f.fields.map(x=>`• ${x[1]}`).join('\n'))],components:[row(btn(`ng:formfill:${key}`,'📝 Remplir le formulaire',ButtonStyle.Primary))],allowedMentions:{users:[t.owner]}});return true;}
+ if(a==='handoff'){
+  let ownerMsgs=0,staffMsgs=0,lastOwner=null;
+  const msgs=await i.channel.messages.fetch({limit:50}).catch(()=>null);
+  if(msgs)for(const m of msgs.values()){if(m.author?.bot)continue;if(m.author.id===t.owner){ownerMsgs++;if(!lastOwner&&m.content)lastOwner=m.content;}else staffMsgs++;}
+  await i.update({content:'Résumé visible seulement par toi. Copie-le ou transfère le ticket avec 🔁 Transférer.',embeds:[handoffEmbed(s,t,{ownerMsgs,staffMsgs,lastOwner})],components:[]});return true;}
+ if(a==='duty'){s.staffDuty??={};const cur=s.staffDuty[i.user.id]?.on;s.staffDuty[i.user.id]={on:!cur,at:Date.now()};save();const list=onDuty(s);
+  await i.update({content:`${!cur?'🟢 Tu es maintenant **disponible** : « Appeler un collègue » et les alertes de délai te mentionneront directement.':'⚪ Tu es maintenant **indisponible**.'}\n\n**Staff disponible (${list.length}) :** ${list.map(u=>`<@${u}>`).join(', ')||'personne'}`,embeds:[],components:[]});return true;}
+ if(a==='resolvecheck'){t.resolveAskedBy=i.user.id;t.waiting='resolu';save();await i.update({content:'✅ Question envoyée au demandeur.',embeds:[],components:[]});
+  await i.channel.send({content:`<@${t.owner}>`,embeds:[new EmbedBuilder().setColor(0x22c55e).setAuthor(staffAuthor(i,s)).setTitle('Ton problème est-il résolu ?').setDescription('Dis-nous si tout est réglé. Si oui, le ticket sera fermé automatiquement dans 15 minutes.')],components:[row(btn('ng:res:yes','✅ Oui, c’est résolu',ButtonStyle.Success),btn('ng:res:no','❌ Non, j’ai encore besoin d’aide',ButtonStyle.Secondary))],allowedMentions:{users:[t.owner]}});return true;}
+ return false;
+}
+/** Boutons utilisés par le demandeur (formulaire, confirmation). */
+export const isRequesterId=id=>id.startsWith('ng:formfill:')||id.startsWith('ng:formsubmit:')||id.startsWith('ng:res:');
+export async function handleRequester(i,s,t){
+ const id=i.customId;
+ if(i.user.id!==t.owner){await i.reply({content:'Seule la personne qui a ouvert le ticket peut utiliser ce bouton.',...E});return true;}
+ if(id.startsWith('ng:formfill:')){const key=id.split(':')[2];if(!FORMS[key])return true;await i.showModal(formModal(key));return true;}
+ if(id.startsWith('ng:formsubmit:')){const key=id.split(':')[2];const f=FORMS[key];if(!f)return true;
+  const answers=f.fields.map(([fid,label])=>[label,(i.fields.getTextInputValue(fid)||'').trim()||'—']);
+  (t.forms??=[]).push({key,answers,at:Date.now()});if(t.forms.length>5)t.forms.shift();save();
+  await i.reply({embeds:[new EmbedBuilder().setColor(0x2f7bff).setAuthor({name:`${i.member?.displayName||i.user.username} • Formulaire`,iconURL:i.user.displayAvatarURL()}).setTitle(`📝 ${f.label.substring(f.label.indexOf(' ')+1)}`).addFields(answers.map(([n,v])=>({name:cut(n,256),value:cut(v,1024)})))],allowedMentions:{parse:[]}});
+  await i.message?.edit?.({components:[row(btn(`ng:formfill:${key}`,'✅ Formulaire envoyé',ButtonStyle.Success).setDisabled(true))]}).catch(()=>{});return true;}
+ if(id==='ng:res:yes'){t.autoCloseAt=Date.now()+15*60000;t.autoCloseBy=t.resolveAskedBy||t.claimedBy||null;t.autoCloseFirm=true;t.resolvedConfirmed=Date.now();save();
+  await i.update({components:[row(btn('ng:res:yes','✅ Résolu',ButtonStyle.Success).setDisabled(true))]});
+  await i.channel.send({content:`✅ Merci <@${t.owner}> ! Le ticket sera fermé ${ts(t.autoCloseAt,'R')}. Tu pourras ensuite noter l’aide reçue.`,allowedMentions:{parse:[]}});return true;}
+ if(id==='ng:res:no'){t.waiting=null;save();const who=t.resolveAskedBy||t.claimedBy;
+  await i.update({components:[row(btn('ng:res:no','❌ Pas encore résolu',ButtonStyle.Secondary).setDisabled(true))]});
+  await i.channel.send({content:`🔄 Pas de souci, l’équipe continue de t’aider.${who?` <@${who}>, le demandeur a encore besoin d’aide.`:''} Explique ce qui bloque encore ci-dessous.`,allowedMentions:{users:who?[who]:[]}});return true;}
+ return false;
 }

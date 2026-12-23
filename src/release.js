@@ -1,5 +1,5 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='38.0.0';
+export const VERSION='38.5.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
@@ -45,6 +45,12 @@ export const UPCOMING=[
  ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'38.5.0',title:'Tickets et outils du staff : version pro',changes:[
+  '📝 Formulaires dans les tickets : bug, paiement, signalement, partenariat, candidature — le membre répond dans une fenêtre claire',
+  '✅ « Demander si c’est résolu » : le membre confirme d’un clic, le ticket se ferme tout seul 15 min après',
+  '🤝 Passation : résumé complet du ticket (statut, dernier message, notes, formulaires) pour un collègue',
+  '🟢 Disponibilité du staff : les appels à l’aide et alertes de délai mentionnent directement les membres disponibles',
+  '📊 /staff stats compte aussi les réponses envoyées par chaque membre du staff']},
  {version:'38.0.0',title:'Niveaux+ : XP vocal et récompenses',changes:[
   '🎙️ XP vocal : chaque minute passée à discuter en vocal rapporte de l’XP (3 par minute, plafond de 180 par jour, réglables)',
   '🛡️ Sans abus : il faut être au moins 2 dans le salon, ni muet ni sourd, et le salon AFK ne compte jamais',
