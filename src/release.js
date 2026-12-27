@@ -1,13 +1,8 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='38.5.0';
+export const VERSION='39.0.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
- {version:'39.0.0',title:'Candidatures pour recruter le staff',details:[
-  '📋 Formulaire de candidature avec tes propres questions',
-  '✅ Le staff accepte ou refuse avec un bouton, le rôle est donné automatiquement',
-  '📨 Le candidat reçoit la réponse en privé',
- ].join('\n')},
  {version:'40.0.0',title:'Événements avec inscriptions',details:[
   '📅 Crée un événement avec date, places limitées et description',
   '🙋 Les membres s’inscrivent avec un bouton, liste d’attente automatique',
@@ -45,6 +40,14 @@ export const UPCOMING=[
  ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'39.0.0',title:'Candidatures pour recruter le staff',changes:[
+  '📋 Nouveau dans /config panneau : « Candidatures staff », avec jusqu’à 5 questions écrites par toi',
+  '📢 Bouton « Postuler » publié dans le salon de ton choix : le membre répond dans une fenêtre',
+  '📥 Les candidatures arrivent dans un salon du staff avec les boutons Accepter / Refuser',
+  '🎖️ Acceptée : le rôle choisi est donné automatiquement (jamais un rôle Administrateur)',
+  '📨 Le candidat reçoit la réponse en privé, avec la raison du refus si le staff en donne une',
+  '🛡️ Sans abus : une candidature en attente à la fois, délai après un refus, ancienneté minimale réglable',
+  '🔒 Ouvre ou ferme les recrutements en un clic, statistiques et candidatures en attente dans le panneau']},
  {version:'38.5.0',title:'Tickets et outils du staff : version pro',changes:[
   '📝 Formulaires dans les tickets : bug, paiement, signalement, partenariat, candidature — le membre répond dans une fenêtre claire',
   '✅ « Demander si c’est résolu » : le membre confirme d’un clic, le ticket se ferme tout seul 15 min après',
