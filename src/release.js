@@ -1,13 +1,8 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='39.0.0';
+export const VERSION='40.0.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
- {version:'40.0.0',title:'Événements avec inscriptions',details:[
-  '📅 Crée un événement avec date, places limitées et description',
-  '🙋 Les membres s’inscrivent avec un bouton, liste d’attente automatique',
-  '🔔 Rappel envoyé aux inscrits avant le début',
- ].join('\n')},
  {version:'41.0.0',title:'Rôles temporaires',details:[
   '⏳ Donne un rôle pour une durée choisie (1 heure, 7 jours…)',
   '🔄 NexGuard le retire tout seul à la fin, même après un redémarrage',
@@ -38,8 +33,21 @@ export const UPCOMING=[
   '🏆 Record du serveur',
   '❌ Une erreur et tout recommence',
  ].join('\n')},
+ {version:'47.0.0',title:'Stabilité 1',silent:true,details:[
+  '🧹 Relecture du code des dernières versions',
+  '🐛 Correction des bugs trouvés',
+  '✅ Tests renforcés',
+ ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'40.0.0',title:'Événements avec inscriptions',changes:[
+  '📅 Nouveau dans /config panneau : « Événements » — crée un événement avec date, places limitées, rappel et description',
+  '🙋 Les membres s’inscrivent ou se désinscrivent avec un bouton, la liste des inscrits se met à jour toute seule',
+  '⏳ Complet ? Liste d’attente automatique : une place libérée est donnée au suivant, prévenu en privé',
+  '🔔 Rappel en privé aux inscrits avant le début (délai réglable), puis annonce du début avec la mention des inscrits',
+  '🗑️ Le staff peut annuler un événement : tous les inscrits sont prévenus avec la raison',
+  '🕒 Dates simples : « 31/12 20:30 », « demain 18h », « 2h »… dans le fuseau horaire du serveur',
+  '🗓️ /communaute agenda montre aussi ces événements avec le nombre de places']},
  {version:'39.0.0',title:'Candidatures pour recruter le staff',changes:[
   '📋 Nouveau dans /config panneau : « Candidatures staff », avec jusqu’à 5 questions écrites par toi',
   '📢 Bouton « Postuler » publié dans le salon de ton choix : le membre répond dans une fenêtre',

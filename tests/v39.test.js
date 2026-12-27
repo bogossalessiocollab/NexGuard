@@ -20,8 +20,8 @@ function checkModal(m){
 }
 
 test('V39 : version publiée et annonce tenue',()=>{
- assert.equal(VERSION,'39.0.0');
- const h=HISTORY.find(x=>x.version==='39.0.0');assert.ok(h);assert.equal(HISTORY[0].version,'39.0.0');
+ assert.ok(Number(VERSION.split('.')[0])>=39);
+ const h=HISTORY.find(x=>x.version==='39.0.0');assert.ok(h);
  assert.ok(h.changes.length>=3&&h.changes.length<=7);
  assert.ok(!UPCOMING.some(u=>u.version==='39.0.0'));
  assert.ok(UPCOMING.length>=5);
