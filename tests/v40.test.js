@@ -22,10 +22,9 @@ function checkModal(m){
 }
 
 test('V40 : version publiée et annonce tenue',()=>{
- assert.ok(VERSION.startsWith('40.'));const H=HISTORY.find(h=>h.version==='40.0.0');assert.ok(H);
+ assert.ok(Number(VERSION.split('.')[0])>=40);const H=HISTORY.find(h=>h.version==='40.0.0');assert.ok(H);
  assert.ok(H.changes.length>=3&&H.changes.length<=7);
  assert.ok(!UPCOMING.some(u=>u.version==='40.0.0'));assert.ok(UPCOMING.length>=5);
- assert.equal(UPCOMING[0].version,'41.0.0');
 });
 
 test('V40 : réglages par défaut',()=>{

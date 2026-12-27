@@ -16,12 +16,14 @@ cmd('salon','Gérer le salon : verrouiller, mode lent, sujet, renommer, créer, 
  .addSubcommand(x=>str(x.setName('creer').setDescription('Créer un salon texte'),'nom','Nom du salon'))
  .addSubcommand(x=>x.setName('supprimer').setDescription('Supprimer le salon actuel'))
  .addSubcommand(x=>x.setName('info').setDescription('Informations sur un salon').addChannelOption(y=>y.setName('salon').setDescription('Salon')))),
-cmd('role','Gérer les rôles : ajouter, retirer, créer, supprimer, infos',P.ManageRoles,c=>c
+cmd('role','Gérer les rôles : ajouter, retirer, temporaire, créer, supprimer, infos',P.ManageRoles,c=>c
  .addSubcommand(x=>user(x.setName('ajouter').setDescription('Ajouter un rôle à un membre')).addRoleOption(y=>y.setName('role').setDescription('Rôle').setRequired(true)))
  .addSubcommand(x=>user(x.setName('retirer').setDescription('Retirer un rôle à un membre')).addRoleOption(y=>y.setName('role').setDescription('Rôle').setRequired(true)))
  .addSubcommand(x=>str(x.setName('creer').setDescription('Créer un rôle'),'nom','Nom du rôle'))
  .addSubcommand(x=>x.setName('supprimer').setDescription('Supprimer un rôle').addRoleOption(y=>y.setName('role').setDescription('Rôle').setRequired(true)))
- .addSubcommand(x=>x.setName('info').setDescription('Informations sur un rôle').addRoleOption(y=>y.setName('role').setDescription('Rôle').setRequired(true)))),
+ .addSubcommand(x=>x.setName('info').setDescription('Informations sur un rôle').addRoleOption(y=>y.setName('role').setDescription('Rôle').setRequired(true)))
+ .addSubcommand(x=>user(x.setName('temporaire').setDescription('Donner un rôle pour une durée : NexGuard le retire tout seul à la fin')).addRoleOption(y=>y.setName('role').setDescription('Rôle à donner').setRequired(true)).addStringOption(y=>y.setName('duree').setDescription('Durée : 30min, 2h, 7j, 1j12h, 1mois… (+3j pour prolonger)').setRequired(true).setMaxLength(30)).addStringOption(y=>y.setName('raison').setDescription('Raison (journaux et message au membre)').setMaxLength(200)).addBooleanOption(y=>y.setName('prevenir').setDescription('Prévenir le membre en privé (oui par défaut)')))
+ .addSubcommand(x=>x.setName('temporaires').setDescription('Liste des rôles temporaires en cours (retrait anticipé possible)'))),
 cmd('avatar','Afficher le lien de l’avatar',null,c=>c.addUserOption(x=>x.setName('membre').setDescription('Membre'))),
 cmd('uptime','Durée de fonctionnement'),cmd('botinfo','Informations sur NexGuard'),
 cmd('say','Faire parler le bot',P.ManageMessages,c=>str(c,'texte','Message à envoyer')),
@@ -57,6 +59,6 @@ cmd('outils','Outils : hasard, règles, messages, statistiques et état du bot',
 ];
 // V20.1 : les 12 anciennes commandes au-delà de la limite Discord (100) sont regroupées dans /outils.
 // V21 : /salon et /role regroupent 13 anciennes commandes pour libérer de la place sous la limite Discord.
-export const GROUPED={salon:{verrouiller:'lock',deverrouiller:'unlock',modelent:'slowmode',sujet:'topic',renommer:'renamechannel',creer:'createchannel',supprimer:'deletechannel',info:'channelinfo'},role:{ajouter:'addrole',retirer:'removerole',creer:'createrole',supprimer:'deleterole',info:'roleinfo'}};
+export const GROUPED={salon:{verrouiller:'lock',deverrouiller:'unlock',modelent:'slowmode',sujet:'topic',renommer:'renamechannel',creer:'createchannel',supprimer:'deletechannel',info:'channelinfo'},role:{ajouter:'addrole',retirer:'removerole',creer:'createrole',supprimer:'deleterole',info:'roleinfo',temporaire:'temprole',temporaires:'temproles'}};
 export const OUTILS_SUBCOMMANDS=['random','coinflip','choose','eightball','timestamp','rules','setrules','setwelcome','setgoodbye','ticketstats','warnstats','health'];
 export const extraJSON=extraDefinitions.map(x=>x.toJSON());

@@ -9,6 +9,7 @@ import {isExclusive,limitFor,roleOf} from './exclusive.js';
 import {planFromGuild,planText,applyRoles} from './roles-organizer.js';
 import {planKit,planKitText,applyKit,kitAllowed} from './studio-kit.js';
 import {upcoming as upcomingEvents} from './events.js';
+import {active as activeTempRoles} from './temp-roles.js';
 import {COUNTERS,activeCounters,createCounter,removeCounter,updateCounters} from './counters.js';
 import {settings as sanctionSettings,stepText,stepInput,buildSteps,DEFAULT_STEPS} from './auto-sanctions.js';
 import {StringSelectMenuBuilder} from 'discord.js';
@@ -297,7 +298,8 @@ export function view(guild,s,page='accueil',notice=''){
     new ButtonBuilder().setCustomId('ngstar:open').setEmoji('⭐').setLabel(`Starboard ${s.starboard?.enabled?'🟢':'🔴'}`).setStyle(ButtonStyle.Secondary),
     ...(kitAllowed(guild?.id)?[new ButtonBuilder().setCustomId('ngcfg:page:kit').setEmoji('🏗️').setLabel('Kit studio Roblox').setStyle(ButtonStyle.Secondary)]:[])),
    new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ngapp:open').setEmoji('📋').setLabel(`Candidatures staff ${s.applications?.enabled?'🟢':'🔴'}`).setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId('ngevt:open').setEmoji('📅').setLabel(`Événements (${upcomingEvents({list:Array.isArray(s.eventsPlus?.list)?s.eventsPlus.list:[]}).length})`).setStyle(ButtonStyle.Secondary)));
+    new ButtonBuilder().setCustomId('ngevt:open').setEmoji('📅').setLabel(`Événements (${upcomingEvents({list:Array.isArray(s.eventsPlus?.list)?s.eventsPlus.list:[]}).length})`).setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId('ngtrole:open').setEmoji('⏳').setLabel(`Rôles temporaires (${activeTempRoles({list:Array.isArray(s.tempRoles?.list)?s.tempRoles.list:[]}).length})`).setStyle(ButtonStyle.Secondary)));
   return {content:notice||null,embeds:[e],components:rows};
  }
  rows.push(nav(page));

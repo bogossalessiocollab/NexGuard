@@ -1,13 +1,8 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='40.2.0';
+export const VERSION='41.0.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
- {version:'41.0.0',title:'Rôles temporaires',details:[
-  '⏳ Donne un rôle pour une durée choisie (1 heure, 7 jours…)',
-  '🔄 NexGuard le retire tout seul à la fin, même après un redémarrage',
-  '📜 Liste des rôles temporaires en cours pour le staff',
- ].join('\n')},
  {version:'42.0.0',title:'Suggestions+',silent:true,details:[
   '💡 Votes 👍/👎 sur chaque suggestion',
   '✅ Statut accepté, refusé ou en cours donné par le staff',
@@ -38,8 +33,20 @@ export const UPCOMING=[
   '🐛 Correction des bugs trouvés',
   '✅ Tests renforcés',
  ].join('\n')},
+ {version:'48.0.0',title:'Rôles de couleur',silent:true,details:[
+  '🎨 Les membres choisissent leur couleur de pseudo avec un menu',
+  '🔁 Une seule couleur à la fois : l’ancienne est retirée toute seule',
+  '⚙️ Couleurs proposées choisies par le staff dans /config panneau',
+ ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'41.0.0',title:'Rôles temporaires',changes:[
+  '⏳ `/role temporaire` : donne un rôle pour une durée choisie (30min, 2h, 7j, 1j12h, 1mois…)',
+  '🔄 NexGuard le retire tout seul à la fin, même après un redémarrage',
+  '➕ `+3j` prolonge un rôle déjà en cours, sans tout recommencer',
+  '🔁 Partir et revenir ne fait pas perdre le rôle avant la fin (ni ne permet d’échapper à un rôle de sanction)',
+  '📜 Liste pour le staff avec retrait anticipé : `/role temporaires` ou /config panneau → Rôles temporaires',
+  '📩 Le membre est prévenu en privé et tout est noté dans le salon des journaux']},
  {version:'40.2.0',title:'Support officiel : vocal d’attente',changes:[
   '🎧 Le serveur support officiel de NexGuard est réorganisé : infos, FAQ, support, communauté et 5 vocaux',
   '🕓 Vocal d’attente : rejoins-le et le staff est prévenu tout de suite',
