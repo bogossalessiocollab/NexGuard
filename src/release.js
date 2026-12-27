@@ -1,5 +1,5 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='40.1.0';
+export const VERSION='40.2.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
@@ -40,6 +40,10 @@ export const UPCOMING=[
  ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'40.2.0',title:'Support officiel : vocal d’attente',changes:[
+  '🎧 Le serveur support officiel de NexGuard est réorganisé : infos, FAQ, support, communauté et 5 vocaux',
+  '🕓 Vocal d’attente : rejoins-le et le staff est prévenu tout de suite',
+  '📞 Le staff prend en charge d’un clic : NexGuard te déplace dans une salle de support libre']},
  {version:'40.1.0',title:'Tickets : file d’attente visible',changes:[
   '🕓 Chaque ticket non pris en charge affiche sa place dans la file, mise à jour toute seule',
   '✅ Dès qu’un staff prend le ticket, le message devient « Ton ticket est pris en charge »',
