@@ -22,8 +22,8 @@ function checkModal(m){
 }
 
 test('V40 : version publiée et annonce tenue',()=>{
- assert.equal(VERSION,'40.0.0');assert.equal(HISTORY[0].version,'40.0.0');
- assert.ok(HISTORY[0].changes.length>=3&&HISTORY[0].changes.length<=7);
+ assert.ok(VERSION.startsWith('40.'));const H=HISTORY.find(h=>h.version==='40.0.0');assert.ok(H);
+ assert.ok(H.changes.length>=3&&H.changes.length<=7);
  assert.ok(!UPCOMING.some(u=>u.version==='40.0.0'));assert.ok(UPCOMING.length>=5);
  assert.equal(UPCOMING[0].version,'41.0.0');
 });

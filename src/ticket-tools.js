@@ -2,6 +2,7 @@
 import {PermissionFlagsBits as P,ActionRowBuilder,ButtonBuilder,ButtonStyle,StringSelectMenuBuilder,UserSelectMenuBuilder,ModalBuilder,TextInputBuilder,TextInputStyle,EmbedBuilder,MessageFlags} from 'discord.js';
 import {getGuild,save} from './store.js';
 import {archiveTicket,bumpStaffStat,addCase,parseDuree,dureeTexte} from './v21.js';
+import {refreshQueue} from './tickets-faq.js';
 import {handleStaffV30,isV30Id,announce,archiveHistory,isRequesterId,handleRequester,onDuty} from './ticket-staff-v30.js';
 import {onWarning} from './auto-sanctions.js';
 export {archiveHistory};
@@ -163,6 +164,7 @@ export async function onTicketMessage(m){
 export async function scanTicketAutoClose(client){
  for(const guild of client.guilds.cache.values()){
   const s=getGuild(guild.id);
+  await refreshQueue(guild,s).catch(()=>{});
   for(const [cid,t] of Object.entries(s.tickets||{})){
    const due=(t.reminders||[]).filter(r=>r.at<=Date.now());
    if(due.length){t.reminders=t.reminders.filter(r=>r.at>Date.now());save();const c=await guild.channels.fetch(cid).catch(()=>null);for(const r of due)await c?.send?.({content:`⏰ <@${r.by}>, rappel pour ce ticket${r.text?` : ${r.text}`:'.'}`,allowedMentions:{users:[r.by]}}).catch(()=>{});}

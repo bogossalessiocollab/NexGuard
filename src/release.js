@@ -1,5 +1,5 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='40.0.0';
+export const VERSION='40.1.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
@@ -40,6 +40,10 @@ export const UPCOMING=[
  ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'40.1.0',title:'Tickets : file d’attente visible',changes:[
+  '🕓 Chaque ticket non pris en charge affiche sa place dans la file, mise à jour toute seule',
+  '✅ Dès qu’un staff prend le ticket, le message devient « Ton ticket est pris en charge »',
+  '🔄 Quand un ticket est pris ou fermé, les autres tickets avancent dans la file automatiquement']},
  {version:'40.0.0',title:'Événements avec inscriptions',changes:[
   '📅 Nouveau dans /config panneau : « Événements » — crée un événement avec date, places limitées, rappel et description',
   '🙋 Les membres s’inscrivent ou se désinscrivent avec un bouton, la liste des inscrits se met à jour toute seule',

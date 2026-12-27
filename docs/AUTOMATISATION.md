@@ -173,3 +173,5 @@ bienvenue, économie, niveaux), en partant des limites et manques constatés dan
 - [ ] Aide : guide de démarrage pas à pas pour un nouvel administrateur
 - [ ] Stabilité 15
 
+
+> Tests de version : utiliser `HISTORY.find(h=>h.version===X)` et `VERSION.startsWith(...)`, jamais `HISTORY[0]` ni une égalité stricte sur VERSION, car des correctifs manuels (ex. 40.1.0) peuvent être publiés entre deux versions.

@@ -1,7 +1,7 @@
 import {SlashCommandBuilder,PermissionFlagsBits,ChannelType,ActionRowBuilder,ButtonBuilder,ButtonStyle,StringSelectMenuBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
 import {getGuild,save} from './store.js';
 import {archiveTicket,bumpStaffStat} from './v21.js';
-import {suggestFaq,queuePosition} from './tickets-faq.js';
+import {suggestFaq,queuePosition,refreshQueue} from './tickets-faq.js';
 import {limitFor} from './exclusive.js';
 import {parseDays,isSupportOpen,hoursText,computeReport,reportEmbed} from './tickets-plus.js';
 import {handleTicketTools,ticketButtons,nextTicketNumber,ratingRow,ratingAverage,DEFAULT_REPLIES,archiveHistory} from './ticket-tools.js';
@@ -110,7 +110,7 @@ export async function handleTicketV3(i,client){
    const ping=s.config.staffRole&&(s.config.ticketPingStaff!==false||p==='urgent');await c.send({content:ping?`<@&${s.config.staffRole}> • Nouveau ticket ${p==='urgent'?'🚨 URGENT':''}`:`🎫 Nouveau ticket${p==='urgent'?' 🚨 URGENT':''} — en attente du staff.`,allowedMentions:{roles:ping?[s.config.staffRole]:[]},embeds:[embed],components:[ticketButtons()]});
    if(cat==='partenariat'){await c.send({content:'🤝 **Partenariats NexGuard**\nIl n’y a **aucun minimum de membres** pour proposer un partenariat. Tu peux partager ici ta **publicité**, ton **lien d’invitation Discord** et une courte présentation de ton serveur. Le staff étudiera ta demande avant toute validation.',allowedMentions:{parse:[]}});}
    if(!isSupportOpen(s.config.ticketHours))await c.send({content:`🕒 <@${i.user.id}>, ${s.config.ticketHours.message||'le support est actuellement fermé.'}\nHoraires : ${hoursText(s.config.ticketHours)}. Ton ticket est bien enregistré, l’équipe te répondra dès que possible.`,allowedMentions:{users:[i.user.id]}}).catch(()=>{});
-   const before=queuePosition(s.tickets,c.id);if(before>0)await c.send({content:`📊 ${before} ticket(s) en attente avant le tien. Merci de patienter, l’équipe arrive.`,allowedMentions:{parse:[]}}).catch(()=>{});
+   await refreshQueue(i.guild,s).catch(()=>{});
    await suggestFaq(c,s,s.tickets[c.id]).catch(()=>{});
    await alert(i,s,`Ticket ouvert : ${c.name} • ${i.user.tag} • ${cat} • ${p}`);await i.editReply(`Ton ticket a été créé : ${c}. Un membre du staff te répondra.`);return true;
   }
@@ -123,7 +123,7 @@ export async function handleTicketV3(i,client){
   if(i.customId==='ng:claim'){
    if(!staff(i,s)){await i.reply({content:'Réservé au staff.',...ephemeral});return true;}
    if(t.claimedBy){await i.reply({content:`Déjà pris en charge par <@${t.claimedBy}>.`,...ephemeral});return true;}
-   t.claimedBy=i.user.id;t.status='claimed';save();bumpStaffStat(i.guildId,i.user.id,'claimed');await i.reply({content:`✅ Ticket pris en charge par <@${i.user.id}>. Utilise **🛠️ Outils du staff** pour les réponses rapides, notes, transferts et plus.`,allowedMentions:{parse:[]}});await alert(i,s,`Ticket ${i.channel.name} pris en charge par ${i.user.tag}`);return true;
+   t.claimedBy=i.user.id;t.status='claimed';save();bumpStaffStat(i.guildId,i.user.id,'claimed');await i.reply({content:`✅ Ticket pris en charge par <@${i.user.id}>. Utilise **🛠️ Outils du staff** pour les réponses rapides, notes, transferts et plus.`,allowedMentions:{parse:[]}});await alert(i,s,`Ticket ${i.channel.name} pris en charge par ${i.user.tag}`);await refreshQueue(i.guild,s).catch(()=>{});return true;
   }
   if(i.customId==='ng:close'){
    if(t.owner!==i.user.id&&!staff(i,s)){await i.reply({content:'Tu ne peux pas fermer ce ticket.',...ephemeral});return true;}

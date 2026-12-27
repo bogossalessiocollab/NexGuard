@@ -66,3 +66,22 @@ export function queuePosition(tickets,channelId){
  const me=tickets?.[channelId];if(!me)return 0;
  return Object.entries(tickets).filter(([id,t])=>id!==channelId&&t.status!=='closed'&&!t.claimedBy&&(t.created||0)<(me.created||0)).length;
 }
+
+/** V40.1 : message « file d'attente » tenu à jour dans chaque ticket non pris en charge. */
+export function queueText(pos){return pos<=1?'🕓 **En attente d’un membre du staff**\nTu es **le prochain** dans la file : un membre de l’équipe va prendre ton ticket très bientôt.':`🕓 **En attente d’un membre du staff**\nPosition dans la file : **${pos}** — ${pos-1} ticket(s) en attente avant le tien. Merci de patienter, l’équipe arrive.`;}
+export const CLAIMED_TEXT='✅ **Ton ticket est pris en charge** : un membre de l’équipe s’occupe de ta demande.';
+export async function refreshQueue(guild,s){
+ let changed=false;
+ for(const [cid,t] of Object.entries(s.tickets||{})){
+  if(t.status==='closed'||!t.created)continue;
+  const want=t.claimedBy?'claimed':String(queuePosition(s.tickets,cid)+1);
+  if(t.queueShown===want)continue;
+  if(t.claimedBy&&!t.queueMsg){t.queueShown=want;changed=true;continue;}
+  const c=guild.channels.cache.get(cid)||await guild.channels.fetch(cid).catch(()=>null);if(!c?.send)continue;
+  const content=t.claimedBy?CLAIMED_TEXT:queueText(Number(want));
+  let m=t.queueMsg?await c.messages.fetch(t.queueMsg).catch(()=>null):null;
+  if(m)await m.edit({content}).catch(()=>{});else{m=await c.send({content,allowedMentions:{parse:[]}}).catch(()=>null);if(m)t.queueMsg=m.id;}
+  t.queueShown=want;changed=true;
+ }
+ if(changed)save();
+}
