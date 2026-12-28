@@ -1,13 +1,8 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='41.0.0';
+export const VERSION='42.0.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
- {version:'42.0.0',title:'Suggestions+',silent:true,details:[
-  '💡 Votes 👍/👎 sur chaque suggestion',
-  '✅ Statut accepté, refusé ou en cours donné par le staff',
-  '📌 Salon dédié et suivi des idées',
- ].join('\n')},
  {version:'43.0.0',title:'Réponses automatiques',silent:true,details:[
   '🤖 Le staff choisit des mots déclencheurs',
   '💬 NexGuard répond tout seul avec le message prévu',
@@ -38,8 +33,21 @@ export const UPCOMING=[
   '🔁 Une seule couleur à la fois : l’ancienne est retirée toute seule',
   '⚙️ Couleurs proposées choisies par le staff dans /config panneau',
  ].join('\n')},
+ {version:'49.0.0',title:'Message privé de bienvenue',silent:true,details:[
+  '📨 Un message privé envoyé à chaque nouveau membre',
+  '✏️ Texte choisi par le staff, avec le pseudo et le nom du serveur',
+  '⚙️ Réglage et aperçu dans /config panneau',
+ ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'42.0.0',title:'Suggestions+',changes:[
+  '💡 Nouveau dans /config panneau : « Suggestions+ » — un salon dédié reçoit toutes les idées, numérotées',
+  '👍 👎 Votes avec des boutons : un vote par membre, modifiable, avec le pourcentage en barre',
+  '🧑‍⚖️ Le staff donne un statut (acceptée, en cours, refusée, en attente) avec une réponse facultative',
+  '📨 L’auteur est prévenu en privé à chaque changement, et tout est noté dans le salon des journaux',
+  '🔥 Le panneau montre les idées encore ouvertes les plus demandées et le nombre d’idées par statut',
+  '🧵 Fil de discussion sous chaque idée (au choix) et délai anti-spam entre deux idées',
+  '🔁 /suggestion, /communaute suggestion et le panel /suggestions envoient tout dans le salon dédié']},
  {version:'41.0.0',title:'Rôles temporaires',changes:[
   '⏳ `/role temporaire` : donne un rôle pour une durée choisie (30min, 2h, 7j, 1j12h, 1mois…)',
   '🔄 NexGuard le retire tout seul à la fin, même après un redémarrage',

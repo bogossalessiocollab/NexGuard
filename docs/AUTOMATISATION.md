@@ -62,7 +62,7 @@ bienvenue, économie, niveaux), en partant des limites et manques constatés dan
 
 ## Carnet d'idées (dans l'ordre, cocher quand c'est publié)
 
-- [ ] Suggestions+ : votes 👍/👎, statut accepté / refusé / en cours par le staff, salon dédié
+- [x] Suggestions+ : votes 👍/👎, statut accepté / refusé / en cours par le staff, salon dédié
 - [ ] Réponses automatiques : le staff définit des mots déclencheurs et la réponse de NexGuard
 - [ ] Messages épinglés automatiques (message toujours en bas d'un salon)
 - [ ] Salons vocaux temporaires : « Crée ta salle », supprimée quand elle est vide
