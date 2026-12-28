@@ -1,13 +1,8 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='42.0.0';
+export const VERSION='43.0.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
- {version:'43.0.0',title:'Réponses automatiques',silent:true,details:[
-  '🤖 Le staff choisit des mots déclencheurs',
-  '💬 NexGuard répond tout seul avec le message prévu',
-  '⚙️ Réglage dans /config panneau',
- ].join('\n')},
  {version:'44.0.0',title:'Messages épinglés automatiques',silent:true,details:[
   '📌 Un message qui reste toujours en bas d’un salon',
   '🔁 Remis en place après chaque nouveau message',
@@ -38,8 +33,21 @@ export const UPCOMING=[
   '✏️ Texte choisi par le staff, avec le pseudo et le nom du serveur',
   '⚙️ Réglage et aperçu dans /config panneau',
  ].join('\n')},
+ {version:'50.0.0',title:'Anti-phishing',silent:true,details:[
+  '🎣 Les liens d’arnaque connus (faux Nitro, faux cadeaux Steam…) sont supprimés tout de suite',
+  '⚠️ Le membre est averti et le staff prévenu dans les journaux',
+  '⚙️ Activation dans /config panneau → Modération & sécurité',
+ ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'43.0.0',title:'Réponses automatiques',changes:[
+  '🤖 Nouveau dans /config panneau : « Réponses auto » — NexGuard répond tout seul aux questions qui reviennent souvent',
+  '🔑 Jusqu’à 25 réponses, chacune avec 10 mots déclencheurs (majuscules et accents ignorés)',
+  '🎯 4 façons de reconnaître : mot entier, contient, message exact ou début du message',
+  '📍 Salons au choix, délai anti-spam par salon, réponse au message ou simple message',
+  '✏️ Variables {membre}, {pseudo}, {serveur}, {salon}, {membres} — jamais de mention @everyone ni de rôle',
+  '🧪 Bouton « Tester un message » pour voir quelle réponse partirait, sans rien envoyer',
+  '🎫 Tickets ignorés par défaut (ils ont déjà leur FAQ), messages du staff ignorables, tout est noté dans les journaux']},
  {version:'42.0.0',title:'Suggestions+',changes:[
   '💡 Nouveau dans /config panneau : « Suggestions+ » — un salon dédié reçoit toutes les idées, numérotées',
   '👍 👎 Votes avec des boutons : un vote par membre, modifiable, avec le pourcentage en barre',
