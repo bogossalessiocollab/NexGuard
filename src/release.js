@@ -1,13 +1,8 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='43.0.0';
+export const VERSION='44.0.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
- {version:'44.0.0',title:'Messages épinglés automatiques',silent:true,details:[
-  '📌 Un message qui reste toujours en bas d’un salon',
-  '🔁 Remis en place après chaque nouveau message',
-  '🧹 Idéal pour les règles d’un salon',
- ].join('\n')},
  {version:'45.0.0',title:'Salons vocaux temporaires',silent:true,details:[
   '🎙️ « Crée ta salle » : un vocal privé en un clic',
   '🧹 Supprimé tout seul quand il est vide',
@@ -38,8 +33,20 @@ export const UPCOMING=[
   '⚠️ Le membre est averti et le staff prévenu dans les journaux',
   '⚙️ Activation dans /config panneau → Modération & sécurité',
  ].join('\n')},
+ {version:'51.0.0',title:'Anti-mention fantôme',silent:true,details:[
+  '👻 Une mention supprimée juste après (ghost ping) est repérée',
+  '📢 Le membre mentionné est prévenu de qui l’a mentionné',
+  '📝 Tout est noté dans le salon des journaux',
+ ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'44.0.0',title:'Messages épinglés automatiques',changes:[
+  '📌 Nouveau dans /config panneau : « Messages épinglés » — un message qui reste toujours en bas d’un salon',
+  '🔁 Quand quelqu’un écrit, NexGuard republie le message et supprime l’ancien : les règles du salon restent toujours visibles',
+  '⏳ Délai minimum entre deux republications (5 s à 10 min) : pas de spam dans les salons très actifs',
+  '🖼️ Encadré ou texte simple, titre facultatif, variables {serveur}, {salon}, {membres} — jamais de mention',
+  '📍 Jusqu’à 15 salons (un message par salon), déplaçable, pause, « Republier maintenant »',
+  '🛟 Supprimé par erreur ? Il revient tout seul. Permissions manquantes signalées dans le panneau, tout est noté dans les journaux']},
  {version:'43.0.0',title:'Réponses automatiques',changes:[
   '🤖 Nouveau dans /config panneau : « Réponses auto » — NexGuard répond tout seul aux questions qui reviennent souvent',
   '🔑 Jusqu’à 25 réponses, chacune avec 10 mots déclencheurs (majuscules et accents ignorés)',

@@ -17,7 +17,7 @@ test('patch notes : salon configuré, système, puis #annonces/#général, puis 
  assert.deepEqual(rankAnnouncementChannels({updateAnnouncementsDisabled:true},{systemChannelId:'8'},ch),[]);});
 test('menu des outils : 25 actions maximum',async()=>{const src=(await import('node:fs')).readFileSync(new URL('../src/ticket-tools.js',import.meta.url),'utf8');const n=(src.slice(src.indexOf('const TOOLS=['),src.indexOf('];',src.indexOf('const TOOLS=['))).match(/\n \['/g)||[]).length;assert.ok(n>=21&&n<=25,String(n));});
 import {UPCOMING,VERSION} from '../src/release.js';
-test('V43 : feuille de route V44 à V50 (sans annonce, au moins 5 versions)',()=>{assert.ok(UPCOMING.length>=5);assert.deepEqual(UPCOMING.map(u=>u.version.split('.')[0]),['44','45','46','47','48','49','50']);assert.ok(UPCOMING.every(u=>u.silent));for(const u of UPCOMING){assert.ok(u.title.length<=80);assert.ok(u.details.length<=600);assert.ok(Number(u.version.split('.')[0])>Number(VERSION.split('.')[0]));}assert.ok(VERSION.startsWith('43.'));});
+test('V44 : feuille de route V45 à V51 (sans annonce, au moins 5 versions)',()=>{assert.ok(UPCOMING.length>=5);assert.deepEqual(UPCOMING.map(u=>u.version.split('.')[0]),['45','46','47','48','49','50','51']);assert.ok(UPCOMING.every(u=>u.silent));for(const u of UPCOMING){assert.ok(u.title.length<=80);assert.ok(u.details.length<=600);assert.ok(Number(u.version.split('.')[0])>Number(VERSION.split('.')[0]));}assert.ok(VERSION.startsWith('44.'));});
 import {fillReply,staffAuthor,isAnonymous,OFFICIAL_NAME} from '../src/ticket-staff-v30.js';
 test('V37.1 : réponses du staff au nom de NexGuard Officiel',()=>{
  const i={member:{displayName:'Alessio'},user:{username:'alessio',displayAvatarURL:()=>'u'},client:{user:{displayAvatarURL:()=>'bot'}}};
