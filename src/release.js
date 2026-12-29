@@ -1,13 +1,8 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='44.0.0';
+export const VERSION='45.0.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
- {version:'45.0.0',title:'Salons vocaux temporaires',silent:true,details:[
-  '🎙️ « Crée ta salle » : un vocal privé en un clic',
-  '🧹 Supprimé tout seul quand il est vide',
-  '🔒 Le créateur gère sa salle',
- ].join('\n')},
  {version:'46.0.0',title:'Jeu du compteur',silent:true,details:[
   '🔢 Compter à tour de rôle dans un salon',
   '🏆 Record du serveur',
@@ -38,8 +33,20 @@ export const UPCOMING=[
   '📢 Le membre mentionné est prévenu de qui l’a mentionné',
   '📝 Tout est noté dans le salon des journaux',
  ].join('\n')},
+ {version:'52.0.0',title:'AutoMod+ : majuscules et émojis',silent:true,details:[
+  '🔠 Les messages écrits presque tout en MAJUSCULES sont filtrés',
+  '😵 Trop d’émojis dans un message : supprimé avec un avertissement',
+  '⚙️ Seuils et salons exemptés réglables dans /config panneau',
+ ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'45.0.0',title:'Salons vocaux temporaires',changes:[
+  '🎙️ Nouveau dans /config panneau : « Vocaux temporaires » — un salon « ➕ Crée ta salle » donne à chaque membre sa propre salle vocale',
+  '🧹 La salle est supprimée toute seule quand elle est vide, même après un redémarrage du bot',
+  '👑 Le créateur gère sa salle avec un panneau : verrouiller, masquer, renommer, nombre de places, expulser et bloquer, autoriser un membre',
+  '🔁 Le créateur part ? La salle passe au membre suivant, ou « Récupérer la salle » en un clic',
+  '🛡️ Anti-abus : 1 salle par membre, 5 créations max en 10 min, 50 salles max par serveur',
+  '⚙️ Jusqu’à 5 salons « Crée ta salle », nom des salles ({pseudo}, {numero}) et places réglables, création du salon en un clic']},
  {version:'44.0.0',title:'Messages épinglés automatiques',changes:[
   '📌 Nouveau dans /config panneau : « Messages épinglés » — un message qui reste toujours en bas d’un salon',
   '🔁 Quand quelqu’un écrit, NexGuard republie le message et supprime l’ancien : les règles du salon restent toujours visibles',

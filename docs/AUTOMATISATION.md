@@ -65,7 +65,7 @@ bienvenue, économie, niveaux), en partant des limites et manques constatés dan
 - [x] Suggestions+ : votes 👍/👎, statut accepté / refusé / en cours par le staff, salon dédié
 - [x] Réponses automatiques : le staff définit des mots déclencheurs et la réponse de NexGuard
 - [x] Messages épinglés automatiques (message toujours en bas d'un salon)
-- [ ] Salons vocaux temporaires : « Crée ta salle », supprimée quand elle est vide
+- [x] Salons vocaux temporaires : « Crée ta salle », supprimée quand elle est vide
 - [ ] Jeu du compteur dans un salon (compter à tour de rôle, record du serveur)
 - [ ] Stabilité 1 : relecture, correctifs, tests
 - [ ] Rôles de couleur à choisir avec un menu
