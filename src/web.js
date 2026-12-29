@@ -73,7 +73,7 @@ export function settingsOf(s){
 export function applySettings(guild,s,patch){
  const c=s.config??={};const changes=[];const me=guild.members?.me;
  for(const [k,v] of Object.entries(patch.channels||{})){
-  if(!(k in CHANNEL_KEYS))continue;
+  if(!Object.hasOwn(CHANNEL_KEYS,k))continue;   // V47 : « toString », « constructor »… ne sont pas des réglages
   if(v===null||v===''){if(c[k]){delete c[k];changes.push(`${k} retiré`);}continue;}
   const ch=guild.channels.cache.get(String(v));
   const okType=CHANNEL_KEYS[k]==='category'?ch?.type===ChannelType.GuildCategory:[ChannelType.GuildText,ChannelType.GuildAnnouncement].includes(ch?.type);

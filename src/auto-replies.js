@@ -171,6 +171,8 @@ export async function onAutoReply(m,now=Date.now()){
  const content=String(m.content||'');if(!content.trim())return false;
  settings(s);
  if(v.ignoreTickets&&(s.tickets?.[m.channelId]||s.tickets?.[m.channel?.parentId]))return false;
+ // V47 : jamais dans le salon du jeu du compteur (une réponse au milieu des nombres gênerait la partie).
+ if(s.counting?.on===true&&s.counting.channel&&s.counting.channel===m.channelId)return false;
  if(v.ignoreStaff&&isStaff(m.member,s))return false;
  const found=findMatch(v,content,m.channelId,m.channel?.parentId||null);if(!found)return false;
  const {rule}=found;
@@ -279,15 +281,17 @@ export function tryModal(){
 }
 
 /** Résultat d'un test, sans rien envoyer. */
-export function testText(v,sample,{channelId=null,userId='',name='',guildName=''}={}){
+export function testText(v,sample,{channelId=null,userId='',name='',guildName='',parentId=null}={}){
  const msg=one(sample).slice(0,200);
  if(!v.list.length)return '🧪 Aucune réponse automatique n’existe encore.';
- const found=v.list.map(rule=>({rule,trigger:matchRule(rule,sample)})).find(f=>f.trigger);
+ // V47 : d'abord la réponse qui partirait vraiment (active et autorisée dans ce salon), comme pour un vrai message ;
+ // sinon la première qui reconnaît le message, avec la raison pour laquelle elle ne partirait pas.
+ const found=(channelId?findMatch(v,sample,channelId,parentId):null)||v.list.map(rule=>({rule,trigger:matchRule(rule,sample)})).find(f=>f.trigger);
  if(!found)return `🧪 « ${msg} » → **aucune réponse** ne se déclenche.`;
  const {rule,trigger}=found;const notes=[];
  if(!v.enabled)notes.push('les réponses automatiques sont **désactivées**');
  if(!rule.on)notes.push(`la réponse n°${rule.id} est **en pause**`);
- if(rule.channels.length&&channelId&&!ruleAllowedIn(rule,channelId))notes.push('elle ne marche pas **dans ce salon**');
+ if(rule.channels.length&&channelId&&!ruleAllowedIn(rule,channelId,parentId))notes.push('elle ne marche pas **dans ce salon**');
  const preview=fill(rule.reply,{userId,name,guildName,channelId}).content;
  return [`🧪 « ${msg} » → réponse **n°${rule.id}** (déclencheur « ${trigger} », ${MATCH[rule.match].label.toLowerCase()})`,
   notes.length?`⚠️ Elle ne partirait pas maintenant : ${notes.join(', ')}.`:'✅ Elle partirait maintenant.',
@@ -330,7 +334,7 @@ export async function handleAutoReplies(i){
  }
  if(kind==='try'){await i.showModal(tryModal());return true;}
  if(kind==='trysave'){
-  await panel(testText(v,f('message'),{channelId:i.channelId,userId:i.user.id,name:i.member?.displayName||i.user.username||'',guildName:i.guild?.name||''}));return true;
+  await panel(testText(v,f('message'),{channelId:i.channelId,parentId:i.channel?.parentId||null,userId:i.user.id,name:i.member?.displayName||i.user.username||'',guildName:i.guild?.name||''}));return true;
  }
  if(kind==='pick'){
   const x=findRule(v,i.values?.[0]);

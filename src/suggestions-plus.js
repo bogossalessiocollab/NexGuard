@@ -40,8 +40,13 @@ export function settings(s){
  for(const x of v.list){if(!STATUS[x.status])x.status='pending';if(!Array.isArray(x.up))x.up=[];if(!Array.isArray(x.down))x.down=[];}
  if(!Number.isInteger(v.seq)||v.seq<0)v.seq=0;
  v.seq=Math.max(v.seq,v.list.reduce((m,x)=>Math.max(m,Number(x.id)||0),0));
- if(!v.last||typeof v.last!=='object')v.last={};
+ if(!v.last||typeof v.last!=='object'||Array.isArray(v.last))v.last={};
  return v;
+}
+/** V47 : oublie les délais terminés (la liste ne grossit plus sans fin sur les grands serveurs). */
+export function pruneLast(v,now=Date.now()){
+ const keep=Math.max(v.cooldown,1)*60e3;
+ for(const [u,t] of Object.entries(v.last))if(!(Number(t)>0)||now-Number(t)>keep)delete v.last[u];
 }
 /** Suggestions+ prend en charge les suggestions de ce serveur. */
 export const isActive=s=>{const v=s?.suggestionsPlus;return !!(v&&v.enabled===true&&v.channel);};
@@ -252,7 +257,7 @@ export async function createIdea(guild,s,user,raw,now=Date.now()){
  try{msg=await ch.send(ideaView(idea));}
  catch(e){v.list=v.list.filter(x=>x!==idea);delete v.last[user.id];v.lastError=`envoi impossible : ${String(e?.message||e).slice(0,150)}`;save();
   return {ok:false,text:'⛔ Ta suggestion n’a pas pu être publiée (NexGuard ne peut pas écrire dans le salon des suggestions). Préviens un administrateur.'};}
- idea.msg={channel:ch.id,message:msg?.id||null};delete v.lastError;
+ idea.msg={channel:ch.id,message:msg?.id||null};delete v.lastError;pruneLast(v,now);v.last[user.id]=now;
  if(v.threads&&msg?.startThread&&botCan(ch,guild,{threads:true}).ok){
   const th=await msg.startThread({name:`💡 n°${idea.id} — ${t.text.replace(/\s+/g,' ').slice(0,80)}`.slice(0,100),autoArchiveDuration:10080,reason:`Suggestion n°${idea.id}`}).catch(()=>null);
   if(th?.id)idea.thread=th.id;
@@ -269,7 +274,7 @@ async function show(i,payload){
  const v={...payload};if(v.content==null)delete v.content;return i.reply({...v,...E});
 }
 async function createFromInteraction(i,s,raw){
- await i.deferReply?.({flags:MessageFlags.Ephemeral});
+ if(!i.deferred&&!i.replied)await i.deferReply?.({flags:MessageFlags.Ephemeral})?.catch?.(()=>{});
  const r=await createIdea(i.guild,s,i.user,raw);
  if(i.deferred&&i.editReply)await i.editReply({content:r.text,allowedMentions:{parse:[]}}).catch(()=>{});else await say(i,r.text);
  return true;
@@ -312,7 +317,7 @@ export async function handleSuggestionsPlus(i){
  }
 
  // --- Staff : statut ---
- if(kind in KIND_TO_STATUS||kind==='st'){
+ if(Object.hasOwn(KIND_TO_STATUS,kind)||kind==='st'){
   if(!isReviewer(i,s)){await say(i,'⛔ Seul le staff (rôle du staff, **Gérer les messages** ou **Gérer le serveur**) peut donner un statut. Toi, tu peux voter avec 👍 ou 👎 !');return true;}
   const x=findIdea(v,arg);
   if(!x){await say(i,'⛔ Suggestion introuvable (trop ancienne ?).');return true;}

@@ -140,8 +140,12 @@ export async function repost(guild,channel,id,now=Date.now()){
  if(r.busy){r.again=true;return {ok:false,error:'republication déjà en cours'};}
  r.busy=true;
  try{
-  const ch=channel?.id===x.channel?channel:await resolveChannel(guild,x.channel);
-  if(!ch){x.on=false;x.msgId=null;noteError(v,`le salon du message n°${x.id} est introuvable (supprimé ?) : message mis en pause`,now);save();return {ok:false,error:'salon introuvable'};}
+  // V47 : seul un salon vraiment supprimé (erreur Discord 10003) met le message en pause ;
+  // une panne passagère de Discord ne le désactive plus pour toujours (il réessaiera au prochain message).
+  let gone=false;
+  const ch=channel?.id===x.channel?channel:(guild?.channels?.cache?.get?.(x.channel)||await guild?.channels?.fetch?.(x.channel).catch(e=>{if(e?.code===10003)gone=true;return null;})||null);
+  if(!ch&&gone){x.on=false;x.msgId=null;noteError(v,`le salon du message n°${x.id} a été supprimé : message mis en pause`,now);save();return {ok:false,error:'salon supprimé'};}
+  if(!ch){noteError(v,`le salon du message n°${x.id} n’a pas pu être lu (Discord indisponible ?) : nouvel essai au prochain message`,now);save();return {ok:false,error:'salon momentanément introuvable'};}
   const miss=missingPerms(ch,guild,x.style);
   if(miss){
    if(!v.lastError||now-v.lastError.at>3600e3||!v.lastError.text.includes(`n°${x.id} `)){noteError(v,`message n°${x.id} non publié dans <#${x.channel}> : ${miss}`,now);save();}

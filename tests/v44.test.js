@@ -87,7 +87,7 @@ function setup(gid,{perms=true,sendFails=false}={}){
  const mkChannel=id=>({id,send:async p=>{if(sendFails)throw new Error('Missing Permissions');const m={id:'M'+(++n),...p};sent.push({where:id,...m});return m;},
   permissionsFor:()=>({has:()=>perms}),messages:{delete:async mid=>{deleted.push(mid);}}});
  const channels=new Map([['C1',mkChannel('C1')],['C2',mkChannel('C2')],['LOGS',{id:'LOGS',send:async p=>{logs.push(p.content);}}]]);
- const guild={id:gid,name:'Serveur test',memberCount:42,members:{me:{id:'BOT'}},channels:{cache:channels,fetch:async id=>{throw new Error('Unknown Channel '+id);}}};
+ const guild={id:gid,name:'Serveur test',memberCount:42,members:{me:{id:'BOT'}},channels:{cache:channels,fetch:async id=>{throw Object.assign(new Error('Unknown Channel '+id),{code:10003});}}};
  const msg=(channel='C1',{author='U',id='X'+Math.random()}={})=>({id,guild,channelId:channel,channel:channels.get(channel),author:{id:author},client:{user:{id:'BOT'}}});
  return {s,guild,sent,deleted,logs,msg,channels};
 }
@@ -121,7 +121,7 @@ test('V44 : message supprimé à la main → il revient ; salon supprimé → pa
  assert.equal(onStickyDelete({id:'AUTRE',guild}),false);
  assert.equal(onStickyDelete({id:'OLD',guild,channel:null}),true);assert.equal(v.list[0].msgId,null);
  await flush();assert.equal(sent.length,1);assert.equal(v.list[0].msgId,'M1');
- const r=await repost(guild,null,2);assert.equal(r.ok,false);assert.equal(v.list[1].on,false);assert.match(v.lastError.text,/introuvable.*pause/);
+ const r=await repost(guild,null,2);assert.equal(r.ok,false);assert.equal(v.list[1].on,false);assert.match(v.lastError.text,/supprimé.*pause/);
  void msg;
 });
 

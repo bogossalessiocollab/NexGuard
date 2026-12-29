@@ -1,13 +1,8 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='46.0.0';
+export const VERSION='47.0.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
- {version:'47.0.0',title:'Stabilité 1',silent:true,details:[
-  '🧹 Relecture du code des dernières versions',
-  '🐛 Correction des bugs trouvés',
-  '✅ Tests renforcés',
- ].join('\n')},
  {version:'48.0.0',title:'Rôles de couleur',silent:true,details:[
   '🎨 Les membres choisissent leur couleur de pseudo avec un menu',
   '🔁 Une seule couleur à la fois : l’ancienne est retirée toute seule',
@@ -38,8 +33,20 @@ export const UPCOMING=[
   '🚫 Les autres liens sont filtrés par l’AutoMod, avec un avertissement clair',
   '⚙️ Ajout et retrait des sites en un clic dans /config panneau',
  ].join('\n')},
+ {version:'54.0.0',title:'Stabilité 2',silent:true,details:[
+  '🧹 Relecture des versions 48 à 53 (rôles de couleur, bienvenue en privé, anti-phishing, AutoMod+)',
+  '🐛 Correction des bugs trouvés',
+  '✅ Tests renforcés',
+ ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'47.0.0',title:'Stabilité 1',changes:[
+  '🧹 Relecture complète des versions 42 à 46 et correction des défauts trouvés',
+  '📌 Messages épinglés : une panne passagère de Discord ne met plus le message en pause pour toujours (seul un salon supprimé le fait)',
+  '🎙️ Vocaux temporaires : un salon « Crée ta salle » supprimé à la main est retiré tout seul du panneau (et noté dans les journaux)',
+  '🔢 Jeu du compteur : « 12. » avec un point final compte maintenant · 🤖 les réponses automatiques ne coupent plus la partie',
+  '🧪 Réponses auto : « Tester un message » montre exactement la réponse qui partirait dans ce salon',
+  '🛡️ Suggestions+ et site de réglages plus solides (identifiants piégés ignorés, mémoire nettoyée) · 8 nouveaux tests']},
  {version:'46.0.0',title:'Jeu du compteur',changes:[
   '🔢 Nouveau dans /config panneau : « Jeu du compteur » — les membres comptent à tour de rôle dans un salon (1, 2, 3…)',
   '🏆 Record du serveur, paliers fêtés tous les 100 et bouton « Classement » des meilleurs compteurs, ouvert à tous',

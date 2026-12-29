@@ -264,8 +264,20 @@ export async function onTempVoiceState(oldState,newState,now=Date.now()){
 export async function scanTempVoice(client,now=Date.now()){
  for(const guild of client?.guilds?.cache?.values?.()||[]){
   const s=getGuild(guild.id);const raw=s.tempVoice;
-  if(!raw?.rooms||!Object.keys(raw.rooms).length)continue;
+  const hasRooms=!!(raw?.rooms&&typeof raw.rooms==='object'&&Object.keys(raw.rooms).length);
+  const hasHubs=Array.isArray(raw?.hubs)&&raw.hubs.length>0;
+  if(!hasRooms&&!hasHubs)continue;
   const v=settings(s);
+  // V47 : un salon « Crée ta salle » supprimé à la main est retiré de la liste (seulement si Discord confirme, code 10003).
+  for(const h of [...v.hubs]){
+   if(guild.channels?.cache?.get?.(h.channel))continue;
+   const f=await guild.channels?.fetch?.(h.channel).catch(e=>e?.code===10003?'gone':null);
+   if(f!=='gone')continue;
+   v.hubs=v.hubs.filter(x=>x!==h);
+   if(!v.hubs.length)v.enabled=false;
+   noteError(v,`le salon « Crée ta salle » n°${h.id} a été supprimé : il a été retiré de la liste${v.hubs.length?'':' et le module a été désactivé'}`,now);save();
+   await logTo(guild,s,`🎙️ Le salon « Crée ta salle » n°${h.id} a été supprimé : NexGuard l’a retiré des salons vocaux temporaires.`);
+  }
   for(const [id,room] of Object.entries(v.rooms)){
    const ch=guild.channels?.cache?.get?.(id)||null;
    if(!ch){

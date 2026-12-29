@@ -45,10 +45,10 @@ export function settings(s){
 }
 export const isActive=s=>!!(s?.counting?.on&&s.counting.channel);
 
-/** Lit le nombre au début d'un message : « 12 », « 12 bravo », « 1 000 », « 1.000 ». Renvoie null sinon. */
+/** Lit le nombre au début d'un message : « 12 », « 12 bravo », « 12. », « 1 000 », « 1.000 ». Renvoie null sinon. */
 export function parseCount(content){
  const t=String(content??'').trim();
- const m=/^(\d{1,3}(?:[ .\u00a0\u202f]\d{3})+|\d{1,10})(?![\p{L}\p{N}_.,])/u.exec(t);
+ const m=/^(\d{1,3}(?:[ .\u00a0\u202f]\d{3})+|\d{1,10})(?![\p{L}\p{N}_,]|\.[\p{L}\p{N}])/u.exec(t);   // V47 : « 12. » (point final) est accepté, « 1.5 » non
  if(!m)return null;
  const n=Number(m[1].replace(/[ .\u00a0\u202f]/g,''));
  return Number.isSafeInteger(n)&&n>=0&&n<=MAX_NUMBER?n:null;
