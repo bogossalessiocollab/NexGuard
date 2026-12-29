@@ -2,9 +2,12 @@ import {SlashCommandBuilder,PermissionFlagsBits,ChannelType,ActionRowBuilder,But
 import {getGuild,save} from './store.js';
 import {archiveTicket,bumpStaffStat} from './v21.js';
 import {suggestFaq,queuePosition,refreshQueue} from './tickets-faq.js';
-import {limitFor} from './exclusive.js';
+import {limitFor,OFFICIAL_GUILD} from './exclusive.js';
 import {parseDays,isSupportOpen,hoursText,computeReport,reportEmbed} from './tickets-plus.js';
 import {handleTicketTools,ticketButtons,nextTicketNumber,ratingRow,ratingAverage,DEFAULT_REPLIES,archiveHistory} from './ticket-tools.js';
+// Serveur BGYT INC GAME STUDIO™ uniquement : message automatique des tickets « Commander un projet ».
+export const PROJECT_MESSAGE="👋 Bonjour {client}, merci pour ta demande !\n\n💻 **Pour préparer ton devis, réponds ici à ces questions :**\n1. Roblox ou Unreal Engine 5 ?\n2. Quel type de jeu ? (tycoon, simulator, obby…)\n3. Décris ton idée en quelques phrases\n4. Un jeu qui t'inspire ?\n5. Ton budget ?\n6. Ta date limite ?\n7. Qui t'a parrainé ? (pseudo, ou « personne »)\n\n📎 Tu peux aussi envoyer des images ou des croquis.\n\n📌 **Ensuite :**\n• Un membre de l'équipe étudie ta demande\n• Tu reçois un devis avec le prix, le contenu et le délai\n• On commence seulement quand tu as accepté le devis\n\n⚠️ Moins de 18 ans : il faut l'accord d'un parent avant de payer.\n🔒 Ne donne jamais ton mot de passe, même à l'équipe.";
+export function projectTicketMessage(guildId,cat,userId){if(String(guildId)!==OFFICIAL_GUILD||cat!=='projet'||!userId)return null;return {content:PROJECT_MESSAGE.replace('{client}',`<@${userId}>`),allowedMentions:{parse:[],users:[String(userId)]}};}
 const categories={partenariat:'🤝 Partenariat',question:'❓ Question',signalement:'🚨 Signalement',moderation:'🛡️ Modération',projet:'💻 Commander un projet',autre:'📩 Autre'};
 const priorities={faible:'🟢 Faible',moyen:'🟡 Moyen',urgent:'🔴 Urgent'};
 const ephemeral={flags:MessageFlags.Ephemeral};
@@ -109,6 +112,7 @@ export async function handleTicketV3(i,client){
    for(const x of answers)embed.addFields({name:`📝 ${x.q}`.slice(0,256),value:x.a.slice(0,1024)});
    const ping=s.config.staffRole&&(s.config.ticketPingStaff!==false||p==='urgent');await c.send({content:ping?`<@&${s.config.staffRole}> • Nouveau ticket ${p==='urgent'?'🚨 URGENT':''}`:`🎫 Nouveau ticket${p==='urgent'?' 🚨 URGENT':''} — en attente du staff.`,allowedMentions:{roles:ping?[s.config.staffRole]:[]},embeds:[embed],components:[ticketButtons()]});
    if(cat==='partenariat'){await c.send({content:'🤝 **Partenariats NexGuard**\nIl n’y a **aucun minimum de membres** pour proposer un partenariat. Tu peux partager ici ta **publicité**, ton **lien d’invitation Discord** et une courte présentation de ton serveur. Le staff étudiera ta demande avant toute validation.',allowedMentions:{parse:[]}});}
+   {const pm=projectTicketMessage(i.guildId,cat,i.user.id);if(pm)await c.send(pm).catch(()=>{});}
    if(!isSupportOpen(s.config.ticketHours))await c.send({content:`🕒 <@${i.user.id}>, ${s.config.ticketHours.message||'le support est actuellement fermé.'}\nHoraires : ${hoursText(s.config.ticketHours)}. Ton ticket est bien enregistré, l’équipe te répondra dès que possible.`,allowedMentions:{users:[i.user.id]}}).catch(()=>{});
    await refreshQueue(i.guild,s).catch(()=>{});
    await suggestFaq(c,s,s.tickets[c.id]).catch(()=>{});
