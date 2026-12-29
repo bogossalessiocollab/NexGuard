@@ -1,13 +1,8 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='45.0.0';
+export const VERSION='46.0.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
- {version:'46.0.0',title:'Jeu du compteur',silent:true,details:[
-  '🔢 Compter à tour de rôle dans un salon',
-  '🏆 Record du serveur',
-  '❌ Une erreur et tout recommence',
- ].join('\n')},
  {version:'47.0.0',title:'Stabilité 1',silent:true,details:[
   '🧹 Relecture du code des dernières versions',
   '🐛 Correction des bugs trouvés',
@@ -38,8 +33,20 @@ export const UPCOMING=[
   '😵 Trop d’émojis dans un message : supprimé avec un avertissement',
   '⚙️ Seuils et salons exemptés réglables dans /config panneau',
  ].join('\n')},
+ {version:'53.0.0',title:'AutoMod : liste blanche de liens',silent:true,details:[
+  '✅ Les sites choisis par le staff (YouTube, Roblox, ton site…) restent autorisés',
+  '🚫 Les autres liens sont filtrés par l’AutoMod, avec un avertissement clair',
+  '⚙️ Ajout et retrait des sites en un clic dans /config panneau',
+ ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'46.0.0',title:'Jeu du compteur',changes:[
+  '🔢 Nouveau dans /config panneau : « Jeu du compteur » — les membres comptent à tour de rôle dans un salon (1, 2, 3…)',
+  '🏆 Record du serveur, paliers fêtés tous les 100 et bouton « Classement » des meilleurs compteurs, ouvert à tous',
+  '💥 Mode Classique (une erreur et tout recommence) ou 🛟 Indulgent (le mauvais nombre est retiré, la série continue)',
+  '👥 Pas deux fois de suite (réglable) · 🧹 option « salon propre » qui ne garde que les nombres (le staff peut écrire)',
+  '🛡️ Anti-piège : un nombre supprimé ou modifié est signalé avec le bon nombre, deux messages en même temps ne comptent jamais double',
+  '✏️ « Corriger le nombre » pour reprendre une partie (même celle d’un ancien bot), « Publier les règles » en un clic, tout noté dans les journaux']},
  {version:'45.0.0',title:'Salons vocaux temporaires',changes:[
   '🎙️ Nouveau dans /config panneau : « Vocaux temporaires » — un salon « ➕ Crée ta salle » donne à chaque membre sa propre salle vocale',
   '🧹 La salle est supprimée toute seule quand elle est vide, même après un redémarrage du bot',
