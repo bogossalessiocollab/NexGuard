@@ -14,6 +14,7 @@ export const v10JSON=[
   .addSubcommand(s=>s.setName('panel').setDescription('Publier le panel pour donner un avis').addChannelOption(o=>o.setName('salon').setDescription('Salon public').addChannelTypes(ChannelType.GuildText).setRequired(true)))
   .addSubcommand(s=>s.setName('statistiques').setDescription('Afficher les statistiques des avis'))
   .addSubcommand(s=>s.setName('consulter').setDescription('Voir les derniers avis (support officiel uniquement)'))
+  .addSubcommand(s=>s.setName('restaurer').setDescription('Récupérer les avis perdus depuis le salon de réception (propriétaire)').addChannelOption(o=>o.setName('salon').setDescription('Salon où les avis ont été reçus (facultatif)').addChannelTypes(ChannelType.GuildText)))
   .addSubcommand(s=>s.setName('reception').setDescription('Définir le salon officiel de réception des avis').addChannelOption(o=>o.setName('salon').setDescription('Salon des avis').addChannelTypes(ChannelType.GuildText).setRequired(true)))
 ].map(c=>c.toJSON());
 function owner(i){return i.guildId===SUPPORT_GUILD_ID&&i.user.id===i.guild.ownerId;}
@@ -97,9 +98,10 @@ export async function handleV10(i,client){
   if(sub==='panel'){
    if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)){await i.reply({content:'⛔ Gérer le serveur requis.',flags:ephemeral});return true;}
    const c=i.options.getChannel('salon');if(!c.permissionsFor(i.guild.members.me)?.has([PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks])){await i.reply({content:'Permission Envoyer des messages / Intégrer des liens manquante.',flags:ephemeral});return true;}
-   await c.send({embeds:[reviewEmbed()],components:[reviewButton()]});await i.reply({content:`Panel d’avis publié dans ${c}.`,flags:ephemeral});return true;
+   const pm=await c.send({embeds:[reviewEmbed()],components:[reviewButton()]});const v=store();v.panels??=[];if(!v.panels.some(x=>x.message===pm.id)){v.panels.push({channel:c.id,message:pm.id});if(v.panels.length>20)v.panels.shift();save();}await i.reply({content:`Panel d’avis publié dans ${c}.`,flags:ephemeral});return true;
   }
   if(!owner(i)){await i.reply({content:'⛔ Réservé au propriétaire du support officiel.',flags:ephemeral});return true;}
+  if(sub==='restaurer'){await i.deferReply({flags:ephemeral});const r=await restoreReviews(i.client,{channel:i.options.getChannel('salon')});const {count,average}=reviewStats();await i.editReply(`♻️ ${r.added} avis récupéré(s) dans ${r.scanned} salon(s), ${r.panels} panel(s) mis à jour.\n⭐ Total : **${count} avis** • moyenne **${count?average.toFixed(2):'—'}/5**${r.added?'':'\nAucun nouvel avis trouvé : les messages « Nouvel avis NexGuard » sont introuvables ou déjà comptés.'}`);return true;}
   if(sub==='reception'){store().reviewChannel=i.options.getChannel('salon').id;save();await i.reply({content:'Salon officiel de réception enregistré.',flags:ephemeral});return true;}
   if(sub==='consulter'){
    const {count,average,reviews}=reviewStats();const recent=reviews.sort((a,b)=>b.at-a.at).slice(0,10).map(r=>`${stars(r.rating)} <@${r.userId}> — ${r.reason.slice(0,130)}`).join('\n\n');
@@ -125,7 +127,63 @@ export async function handleV10(i,client){
   const reason=i.fields.getTextInputValue('reason').trim();v.reviews[i.user.id]={userId:i.user.id,rating:draft.rating,reason,at:Date.now(),guildId:i.guildId};save();
   const support=client.guilds.cache.get(SUPPORT_GUILD_ID);const c=v.reviewChannel&&await support?.channels.fetch(v.reviewChannel).catch(()=>null);
   if(c?.isTextBased?.())await c.send({embeds:[new EmbedBuilder().setColor(0x2679dd).setTitle(`Nouvel avis NexGuard — ${stars(draft.rating)}`).setDescription(reason).addFields({name:'Utilisateur',value:`<@${i.user.id}>`},{name:'Total des avis',value:String(reviewStats().count)}).setTimestamp()],allowedMentions:{parse:[]}}).catch(e=>console.warn('Avis notification:',e.message));
-  await i.reply({content:`Merci ! Ton avis ${stars(draft.rating)} a été enregistré.`,flags:ephemeral});return true;
+  await i.reply({content:`Merci ! Ton avis ${stars(draft.rating)} a été enregistré.`,flags:ephemeral});refreshPanels(client).catch(()=>{});return true;
  }
  return false;
+}
+
+// ---------- Récupération des avis (V47.1) ----------
+// Les avis ne sont jamais inventés : on les relit dans les messages « Nouvel avis NexGuard » envoyés par le bot.
+const PANEL_TITLE='⭐ NexGuard — Donnez votre avis';
+export function parseReviewMessage(m,botId){
+ if(!m||m.author?.id!==botId)return null;const e=m.embeds?.[0];const title=e?.title||'';
+ if(!title.startsWith('Nouvel avis NexGuard'))return null;
+ const rating=(title.match(/⭐/g)||[]).length;if(rating<1||rating>5)return null;
+ const f=(e.fields||[]).find(x=>x.name==='Utilisateur');const uid=f?.value?.match(/<@!?(\d+)>/)?.[1];if(!uid)return null;
+ const at=e.timestamp?Date.parse(e.timestamp):m.createdTimestamp;
+ return {userId:uid,rating,reason:String(e.description||'').slice(0,800),at:Number.isFinite(at)?at:Date.now(),guildId:null,restored:true};
+}
+async function readChannel(c,botId,found,panels,maxPages=15){
+ let before;let n=0;
+ for(let p=0;p<maxPages;p++){
+  const batch=await c.messages.fetch({limit:100,...(before?{before}:{})}).catch(()=>null);if(!batch||!batch.size)break;
+  for(const m of batch.values()){
+   const r=parseReviewMessage(m,botId);if(r){n++;const old=found.get(r.userId);if(!old||r.at>old.at)found.set(r.userId,{...r,channel:c.id});}
+   if(m.author?.id===botId&&m.embeds?.[0]?.title===PANEL_TITLE)panels.push({channel:c.id,message:m.id});
+  }
+  before=[...batch.values()].at(-1)?.id;if(batch.size<100)break;
+ }
+ return n;
+}
+export async function restoreReviews(client,{channel}={}){
+ const v=store();const botId=client.user?.id;const found=new Map();const panels=[];let scanned=0;
+ const support=client.guilds.cache.get(SUPPORT_GUILD_ID);
+ let list=[];
+ if(channel)list=[channel];
+ else{
+  const all=support?[...(await support.channels.fetch().catch(()=>new Map())).values()].filter(c=>c?.isTextBased?.()&&c.messages):[];
+  const rc=v.reviewChannel&&all.find(c=>c.id===v.reviewChannel);
+  list=rc?[rc,...all.filter(c=>c!==rc)]:all;
+ }
+ for(const c of list){const n=await readChannel(c,botId,found,panels);scanned++;if(n&&!v.reviewChannel)v.reviewChannel=c.id;}
+ let added=0;for(const [uid,r] of found){if(!v.reviews[uid]){const {channel:_c,...rest}=r;v.reviews[uid]=rest;added++;}}
+ v.panels??=[];for(const p of panels)if(!v.panels.some(x=>x.message===p.message))v.panels.push(p);
+ save();const updated=await refreshPanels(client);
+ return {added,scanned,found:found.size,panels:updated};
+}
+/** Met à jour le nombre d'avis et la moyenne sur tous les panels publiés. */
+export async function refreshPanels(client){
+ const v=store();let ok=0;const keep=[];
+ for(const p of v.panels||[]){
+  const c=await client.channels.fetch(p.channel).catch(()=>null);const m=c&&await c.messages?.fetch(p.message).catch(()=>null);
+  if(!m){if(c)continue;keep.push(p);continue;}
+  keep.push(p);if(await m.edit({embeds:[reviewEmbed()],components:[reviewButton()]}).then(()=>true).catch(()=>false))ok++;
+ }
+ v.panels=keep;save();return ok;
+}
+/** Au démarrage : si les avis ont disparu, on les relit ; puis les panels affichent le vrai total. */
+export async function startReviews(client){
+ const {count}=reviewStats();
+ if(!count){const r=await restoreReviews(client);console.log(`Avis NexGuard : ${r.added} récupéré(s), ${r.panels} panel(s) mis à jour.`);return r;}
+ await refreshPanels(client);return null;
 }
