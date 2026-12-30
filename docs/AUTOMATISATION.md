@@ -25,7 +25,7 @@ Le propriétaire du bot (Alessio, BGYT INC GAME STUDIO™) parle français : tou
    - Limites Discord : 5 rangées × 5 boutons, **jamais deux boutons avec le même `customId` dans un message**,
      libellés ≤ 80, titres de fenêtre ≤ 45, champs de fenêtre ≤ 45 caractères, encadré ≤ 4096, message ≤ 2000.
    - Toute action sur un serveur vérifie les permissions de NexGuard et les permissions de l'utilisateur.
-   - Préfixes d’identifiants déjà pris : `ng:`, `ngcfg:`, `ngadm:`, `ngfaq:`, `ngex:`, `ngrule:`, `vf:`, `ngpin:`, `ngvoc:`, `ngcnt:`, `ngar:`, `ngidea:`, `ngcol:`, `ngwdm:`. En choisir un nouveau.
+   - Préfixes d’identifiants déjà pris : `ng:`, `ngcfg:`, `ngadm:`, `ngfaq:`, `ngex:`, `ngrule:`, `vf:`, `ngpin:`, `ngvoc:`, `ngcnt:`, `ngar:`, `ngidea:`, `ngcol:`, `ngwdm:`, `ngphish:`. En choisir un nouveau.
    - Les réglages d'un serveur vivent dans `getGuild(id)` (`src/store.js`) et sont sauvegardés avec `save()`.
    - Tâches régulières : les ajouter à la boucle de 60 s dans `src/index.js`.
    - Serveurs partenaires (officiel 1500230360448106747, partenaire 1582134123793752236) : `src/exclusive.js`.
@@ -70,7 +70,7 @@ bienvenue, économie, niveaux), en partant des limites et manques constatés dan
 - [x] Stabilité 1 : relecture, correctifs, tests
 - [x] Rôles de couleur à choisir avec un menu
 - [x] Message privé de bienvenue configurable pour les nouveaux
-- [ ] Anti-phishing : liens d'arnaque connus supprimés, avertissement automatique
+- [x] Anti-phishing : liens d'arnaque connus supprimés, avertissement automatique
 - [ ] Anti-mention fantôme (ghost ping) signalée dans les journaux
 - [ ] Filtre des majuscules et des émojis en excès (AutoMod+)
 - [ ] Liste blanche de liens pour l'AutoMod

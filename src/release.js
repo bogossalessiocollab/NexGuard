@@ -1,13 +1,8 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='49.0.0';
+export const VERSION='50.0.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
- {version:'50.0.0',title:'Anti-phishing',silent:true,details:[
-  '🎣 Les liens d’arnaque connus (faux Nitro, faux cadeaux Steam…) sont supprimés tout de suite',
-  '⚠️ Le membre est averti et le staff prévenu dans les journaux',
-  '⚙️ Activation dans /config panneau → Modération & sécurité',
- ].join('\n')},
  {version:'51.0.0',title:'Anti-mention fantôme',silent:true,details:[
   '👻 Une mention supprimée juste après (ghost ping) est repérée',
   '📢 Le membre mentionné est prévenu de qui l’a mentionné',
@@ -38,8 +33,20 @@ export const UPCOMING=[
   '🔁 Relance du tirage en un clic si un gagnant ne répond pas',
   '⚙️ Tout se règle dans /config panneau',
  ].join('\n')},
+ {version:'57.0.0',title:'Réputation',silent:true,details:[
+  '⭐ +rep : un membre remercie un autre membre pour son aide, une fois par jour',
+  '🏆 Classement de la réputation du serveur, visible par tous',
+  '🛡️ Anti-abus : pas de +rep à soi-même ni deux fois de suite à la même personne, réglages dans /config panneau',
+ ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'50.0.0',title:'Anti-phishing',changes:[
+  '🎣 Nouveau dans /config panneau → Modération & sécurité : « Anti-phishing » — les liens d’arnaque sont supprimés tout de suite',
+  '🕵️ Reconnaît les faux Discord, Steam, Roblox, Nitro (dlscord, disc0rd, steamcommunlty, lettres cyrilliques, discord-nitro.gift…) et les messages « Nitro gratuit » avec un lien',
+  '✅ Les vrais sites (discord.com, discord.gift, steampowered.com, roblox.com…) ne sont jamais bloqués · liste de sites bloqués et autorisés par le staff',
+  '⚖️ Sanction au choix : aucune, avertissement ou exclusion temporaire (10 min, 1 h, 1 jour) — une seule par minute, même si un compte piraté inonde tous les salons',
+  '📨 Le membre est prévenu en privé (avec les conseils si son compte est piraté) · messages modifiés vérifiés aussi',
+  '📝 Journaux avec liens désamorcés (exemple[.]com), statistiques, 5 dernières détections et bouton « Tester un lien »']},
  {version:'49.0.0',title:'Message privé de bienvenue',changes:[
   '📨 Nouveau dans /config panneau → Bienvenue & rôles : « Message privé » — chaque nouveau membre reçoit un message en privé',
   '✏️ Titre, texte et bouton lien (règlement, site, jeu…) choisis par le staff · variables {pseudo}, {server}, {membres}, {user}',

@@ -17,6 +17,7 @@ import {isActive as countingActive} from './counting.js';
 import {isActive as tempVoiceActive} from './temp-voice.js';
 import {isActive as colorRolesActive} from './color-roles.js';
 import {isActive as welcomeDmActive} from './welcome-dm.js';
+import {isActive as phishingActive} from './anti-phishing.js';
 import {COUNTERS,activeCounters,createCounter,removeCounter,updateCounters} from './counters.js';
 import {settings as sanctionSettings,stepText,stepInput,buildSteps,DEFAULT_STEPS} from './auto-sanctions.js';
 import {StringSelectMenuBuilder} from 'discord.js';
@@ -190,11 +191,12 @@ export function view(guild,s,page='accueil',notice=''){
    `${on(p.antinuke?.on)} Anti-nuke : seuil ${p.antinuke?.threshold||3} actions en 60 s${p.antinuke?.on&&!audit?' ⚠️ il manque la permission **Voir les logs du serveur**':''}`,
    `${on(p.raidAuto?.on)} Raid auto : verrouillage si ${p.raidAuto?.joins||8} arrivées en ${p.raidAuto?.seconds||15} s`,
    `${on(p.blockInvites)} Invitations Discord bloquées (staff autorisé)`,
+   `${on(phishingActive(s))} Anti-phishing : liens d’arnaque supprimés (bouton 🎣 ci-dessous)`,
    `Mentions max : ${p.maxMentions||'illimité'} · Comptes récents : ${p.minAccountDays?`< ${p.minAccountDays} j (${p.newAccountAction||'alerte'})`:'désactivé'}`,
    '','Mots interdits : `/automod mot` · Exemptions anti-nuke : `/protection antinuke`'].join('\n'));
   rows.push(chSelect('logs','Salon des journaux de modération',TEXT,c.logs),
    new ActionRowBuilder().addComponents(['antispam','antiraid','automod','antinuke','raidauto'].map(k=>tg(s,k))),
-   new ActionRowBuilder().addComponents(tg(s,'invites'),new ButtonBuilder().setCustomId('ngcfg:modal:mod').setEmoji('🔢').setLabel('Seuils et limites').setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId('ngcfg:page:sanctions').setEmoji('⚖️').setLabel(`Sanctions auto ${getToggle(s,'autosanctions')?'🟢':'🔴'}`).setStyle(ButtonStyle.Primary)));
+   new ActionRowBuilder().addComponents(tg(s,'invites'),new ButtonBuilder().setCustomId('ngcfg:modal:mod').setEmoji('🔢').setLabel('Seuils et limites').setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId('ngcfg:page:sanctions').setEmoji('⚖️').setLabel(`Sanctions auto ${getToggle(s,'autosanctions')?'🟢':'🔴'}`).setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId('ngphish:open').setEmoji('🎣').setLabel(`Anti-phishing ${phishingActive(s)?'🟢':'🔴'}`).setStyle(ButtonStyle.Secondary)));
  }
  else if(page==='tickets'){
   const days=Object.keys(c.ticketHours||{}).length;
