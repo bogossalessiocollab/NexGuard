@@ -15,11 +15,15 @@ export const v10JSON=[
   .addSubcommand(s=>s.setName('statistiques').setDescription('Afficher les statistiques des avis'))
   .addSubcommand(s=>s.setName('consulter').setDescription('Voir les derniers avis (support officiel uniquement)'))
   .addSubcommand(s=>s.setName('restaurer').setDescription('Récupérer les avis perdus depuis le salon de réception (propriétaire)').addChannelOption(o=>o.setName('salon').setDescription('Salon où les avis ont été reçus (facultatif)').addChannelTypes(ChannelType.GuildText)))
+  .addSubcommand(s=>s.setName('corriger').setDescription('Indiquer le nombre et la note des avis d’avant une remise à zéro (propriétaire)').addIntegerOption(o=>o.setName('nombre').setDescription('Nombre d’avis').setRequired(true).setMinValue(0).setMaxValue(100000)).addNumberOption(o=>o.setName('note').setDescription('Note moyenne (1 à 5)').setRequired(true).setMinValue(1).setMaxValue(5)))
   .addSubcommand(s=>s.setName('reception').setDescription('Définir le salon officiel de réception des avis').addChannelOption(o=>o.setName('salon').setDescription('Salon des avis').addChannelTypes(ChannelType.GuildText).setRequired(true)))
 ].map(c=>c.toJSON());
 function owner(i){return i.guildId===SUPPORT_GUILD_ID&&i.user.id===i.guild.ownerId;}
 function store(){const g=getGuild(SUPPORT_GUILD_ID);g.v10??={reviews:{},reviewChannel:null,broadcasts:[]};return g.v10;}
-function reviewStats(){const reviews=Object.values(store().reviews);const count=reviews.length;const average=count?reviews.reduce((a,r)=>a+r.rating,0)/count:0;return {count,average,reviews};}
+// Avis d'avant la réinitialisation, indiqués par le propriétaire (/avis corriger) : ils s'ajoutent aux avis reçus après cette date.
+export const REVIEW_BASELINE={count:76,average:5,at:Date.parse('2026-12-30T01:25:00Z')};
+export function baselineOf(v){return v.baseline===undefined?REVIEW_BASELINE:v.baseline;}
+export function reviewStats(){const v=store();const all=Object.values(v.reviews);const b=baselineOf(v);const fresh=b?all.filter(r=>!r.restored&&r.at>b.at):all;const reviews=all;const bc=b?.count||0;const count=bc+fresh.length;const average=count?(bc*(b?.average||0)+fresh.reduce((a,r)=>a+r.rating,0))/count:0;return {count,average,reviews};}
 function reviewEmbed(){const {count,average}=reviewStats();return new EmbedBuilder().setColor(0x2589e9).setTitle('⭐ NexGuard — Donnez votre avis').setDescription('Votre expérience nous intéresse. Cliquez pour choisir une note de 1 à 5 étoiles et expliquer votre avis. **Un seul avis par compte Discord**, tous serveurs confondus.').addFields({name:'Avis reçus',value:String(count),inline:true},{name:'Note moyenne',value:count?`${average.toFixed(2)}/5`:'Aucune note',inline:true}).setFooter({text:'NexGuard • BGYT INC GAME STUDIO™'});}
 function reviewButton(){return row(new ButtonBuilder().setCustomId('ng10:review:start').setLabel('Donner un avis').setStyle(ButtonStyle.Primary));}
 // Une maintenance est globale : aucune configuration /updateannonces n'est requise.
@@ -102,6 +106,7 @@ export async function handleV10(i,client){
   }
   if(!owner(i)){await i.reply({content:'⛔ Réservé au propriétaire du support officiel.',flags:ephemeral});return true;}
   if(sub==='restaurer'){await i.deferReply({flags:ephemeral});const r=await restoreReviews(i.client,{channel:i.options.getChannel('salon')});const {count,average}=reviewStats();await i.editReply(`♻️ ${r.added} avis récupéré(s) dans ${r.scanned} salon(s), ${r.panels} panel(s) mis à jour.\n⭐ Total : **${count} avis** • moyenne **${count?average.toFixed(2):'—'}/5**${r.added?'':'\nAucun nouvel avis trouvé : les messages « Nouvel avis NexGuard » sont introuvables ou déjà comptés.'}`);return true;}
+  if(sub==='corriger'){const v=store();v.baseline={count:i.options.getInteger('nombre'),average:i.options.getNumber('note'),at:Date.now(),by:i.user.id};save();const n=await refreshPanels(i.client);const {count,average}=reviewStats();await i.reply({content:`✅ Avis corrigés : **${count} avis** • moyenne **${count?average.toFixed(2):'—'}/5**. ${n} panel(s) mis à jour.`,flags:ephemeral});return true;}
   if(sub==='reception'){store().reviewChannel=i.options.getChannel('salon').id;save();await i.reply({content:'Salon officiel de réception enregistré.',flags:ephemeral});return true;}
   if(sub==='consulter'){
    const {count,average,reviews}=reviewStats();const recent=reviews.sort((a,b)=>b.at-a.at).slice(0,10).map(r=>`${stars(r.rating)} <@${r.userId}> — ${r.reason.slice(0,130)}`).join('\n\n');
@@ -183,7 +188,7 @@ export async function refreshPanels(client){
 }
 /** Au démarrage : si les avis ont disparu, on les relit ; puis les panels affichent le vrai total. */
 export async function startReviews(client){
- const {count}=reviewStats();
- if(!count){const r=await restoreReviews(client);console.log(`Avis NexGuard : ${r.added} récupéré(s), ${r.panels} panel(s) mis à jour.`);return r;}
+ const v=store();const real=Object.keys(v.reviews).length;
+ if(!(v.panels||[]).length||(!real&&!baselineOf(v))){const r=await restoreReviews(client);console.log(`Avis NexGuard : ${r.added} récupéré(s), ${r.panels} panel(s) mis à jour.`);return r;}
  await refreshPanels(client);return null;
 }

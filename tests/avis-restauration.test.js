@@ -21,3 +21,11 @@ test('Avis : restauration fidèle, un seul avis par compte, panel mis à jour',a
  assert.ok(msgs[3].edited?.embeds?.length,'panel réédité');const all=Object.values(v.v10.reviews);assert.equal(all.reduce((a,x)=>a+x.rating,0)/all.length,4.5);
  const r2=await restoreReviews(client);assert.equal(r2.added,0,'pas de doublon au deuxième passage');
 });
+import {reviewStats} from '../src/v10.js';
+test('Avis : 76 avis à 5 étoiles d’avant la remise à zéro, puis les nouveaux s’ajoutent',()=>{
+ const v=getGuild(SUPPORT_GUILD_ID);v.v10={reviews:{},reviewChannel:null,broadcasts:[]};
+ let r=reviewStats();assert.equal(r.count,76);assert.equal(r.average,5);
+ v.v10.reviews.old={userId:'old',rating:5,at:1000,restored:true};assert.equal(reviewStats().count,76,'un avis récupéré d’avant n’est pas compté deux fois');
+ v.v10.reviews.n={userId:'n',rating:4,at:Date.now()+1000};r=reviewStats();assert.equal(r.count,77);assert.ok(Math.abs(r.average-(76*5+4)/77)<1e-9);
+ v.v10.baseline={count:10,average:4,at:Date.now()+5000};assert.equal(reviewStats().count,10);
+});
