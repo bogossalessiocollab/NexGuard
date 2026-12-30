@@ -16,6 +16,7 @@ import {activeCount as stickyCount} from './sticky-messages.js';
 import {isActive as countingActive} from './counting.js';
 import {isActive as tempVoiceActive} from './temp-voice.js';
 import {isActive as colorRolesActive} from './color-roles.js';
+import {isActive as welcomeDmActive} from './welcome-dm.js';
 import {COUNTERS,activeCounters,createCounter,removeCounter,updateCounters} from './counters.js';
 import {settings as sanctionSettings,stepText,stepInput,buildSteps,DEFAULT_STEPS} from './auto-sanctions.js';
 import {StringSelectMenuBuilder} from 'discord.js';
@@ -171,12 +172,14 @@ export function view(guild,s,page='accueil',notice=''){
    `**Salon de départ** : ${ch(c.goodbye)}${warn(canSend(guild,c.goodbye))}`,
    `**Message** : ${(c.goodbyeText||'{user} a quitté le serveur.').slice(0,300)}`,
    `**Rôle donné à l’arrivée** : ${rl(c.autoRole)}${warn(roleOk(guild,c.autoRole))}`,
+   `**Message privé aux nouveaux** : ${welcomeDmActive(s)?'🟢 actif':'🔴 désactivé'} (bouton 📨 ci-dessous)`,
    '','Variables : `{user}` (le membre) et `{server}` (le nom du serveur).','Pour retirer un salon ou un rôle, ouvre le menu et désélectionne-le.'].join('\n'));
   rows.push(chSelect('welcome','Salon de bienvenue',TEXT,c.welcome),chSelect('goodbye','Salon de départ',TEXT,c.goodbye),roleSelect('autoRole','Rôle donné automatiquement à l’arrivée',c.autoRole),
    new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId('ngcfg:modal:welcome').setEmoji('✏️').setLabel('Message de bienvenue').setStyle(ButtonStyle.Primary),
     new ButtonBuilder().setCustomId('ngcfg:modal:goodbye').setEmoji('✏️').setLabel('Message de départ').setStyle(ButtonStyle.Primary),
-    new ButtonBuilder().setCustomId('ngcfg:preview').setEmoji('👀').setLabel('Aperçu').setStyle(ButtonStyle.Secondary)));
+    new ButtonBuilder().setCustomId('ngcfg:preview').setEmoji('👀').setLabel('Aperçu').setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId('ngwdm:open').setEmoji('📨').setLabel(`Message privé ${welcomeDmActive(s)?'🟢':'🔴'}`).setStyle(ButtonStyle.Secondary)));
  }
  else if(page==='moderation'){
   const audit=has(guild,P.ViewAuditLog);

@@ -1,13 +1,8 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='48.0.0';
+export const VERSION='49.0.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
- {version:'49.0.0',title:'Message privé de bienvenue',silent:true,details:[
-  '📨 Un message privé envoyé à chaque nouveau membre',
-  '✏️ Texte choisi par le staff, avec le pseudo et le nom du serveur',
-  '⚙️ Réglage et aperçu dans /config panneau',
- ].join('\n')},
  {version:'50.0.0',title:'Anti-phishing',silent:true,details:[
   '🎣 Les liens d’arnaque connus (faux Nitro, faux cadeaux Steam…) sont supprimés tout de suite',
   '⚠️ Le membre est averti et le staff prévenu dans les journaux',
@@ -38,8 +33,19 @@ export const UPCOMING=[
   '⏳ Durée au choix : le sondage se ferme tout seul et publie les résultats',
   '📈 Résultats en barres, vote anonyme possible, tout se règle dans /config panneau',
  ].join('\n')},
+ {version:'56.0.0',title:'Giveaways+',silent:true,details:[
+  '🎉 Conditions pour participer : rôle requis, niveau minimum, ancienneté sur le serveur',
+  '🔁 Relance du tirage en un clic si un gagnant ne répond pas',
+  '⚙️ Tout se règle dans /config panneau',
+ ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'49.0.0',title:'Message privé de bienvenue',changes:[
+  '📨 Nouveau dans /config panneau → Bienvenue & rôles : « Message privé » — chaque nouveau membre reçoit un message en privé',
+  '✏️ Titre, texte et bouton lien (règlement, site, jeu…) choisis par le staff · variables {pseudo}, {server}, {membres}, {user}',
+  '🖼️ Encadré avec l’icône du serveur ou texte simple · le nom du serveur est toujours indiqué, jamais de mention',
+  '🛡️ Anti-spam : 1 message par membre par 24 h (même s’il part et revient), 10 par minute pendant un raid, jamais aux bots',
+  '👀 Aperçu et « M’envoyer un test » · statistiques envoyés / messages privés fermés / ignorés · tout est noté dans les journaux']},
  {version:'48.0.0',title:'Rôles de couleur',changes:[
   '🎨 Nouveau dans /config panneau : « Rôles de couleur » — chaque membre choisit la couleur de son pseudo dans un menu',
   '🔁 Une seule couleur à la fois : l’ancienne est retirée toute seule · option « Aucune couleur »',
