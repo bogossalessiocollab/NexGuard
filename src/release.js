@@ -1,13 +1,8 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='47.0.0';
+export const VERSION='48.0.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
- {version:'48.0.0',title:'Rôles de couleur',silent:true,details:[
-  '🎨 Les membres choisissent leur couleur de pseudo avec un menu',
-  '🔁 Une seule couleur à la fois : l’ancienne est retirée toute seule',
-  '⚙️ Couleurs proposées choisies par le staff dans /config panneau',
- ].join('\n')},
  {version:'49.0.0',title:'Message privé de bienvenue',silent:true,details:[
   '📨 Un message privé envoyé à chaque nouveau membre',
   '✏️ Texte choisi par le staff, avec le pseudo et le nom du serveur',
@@ -38,8 +33,20 @@ export const UPCOMING=[
   '🐛 Correction des bugs trouvés',
   '✅ Tests renforcés',
  ].join('\n')},
+ {version:'55.0.0',title:'Sondages avancés',silent:true,details:[
+  '📊 Sondages jusqu’à 10 choix, un ou plusieurs votes par membre',
+  '⏳ Durée au choix : le sondage se ferme tout seul et publie les résultats',
+  '📈 Résultats en barres, vote anonyme possible, tout se règle dans /config panneau',
+ ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'48.0.0',title:'Rôles de couleur',changes:[
+  '🎨 Nouveau dans /config panneau : « Rôles de couleur » — chaque membre choisit la couleur de son pseudo dans un menu',
+  '🔁 Une seule couleur à la fois : l’ancienne est retirée toute seule · option « Aucune couleur »',
+  '✨ « Créer 10 couleurs prêtes » en un clic (placées juste sous NexGuard pour qu’elles se voient) ou jusqu’à 24 rôles de ton choix',
+  '🔒 Rôle requis facultatif (Booster, VIP, niveau…) : un membre qui le perd perd aussi sa couleur',
+  '🛡️ Sécurité : jamais de rôle avec des permissions de staff, jamais un rôle au-dessus de NexGuard ou de toi, anti-spam 3 s',
+  '📤 Menu publié dans le salon de ton choix, mis à jour tout seul quand la liste change, tout est noté dans les journaux']},
  {version:'47.0.0',title:'Stabilité 1',changes:[
   '🧹 Relecture complète des versions 42 à 46 et correction des défauts trouvés',
   '📌 Messages épinglés : une panne passagère de Discord ne met plus le message en pause pour toujours (seul un salon supprimé le fait)',

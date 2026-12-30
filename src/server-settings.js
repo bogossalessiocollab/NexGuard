@@ -15,6 +15,7 @@ import {isActive as autoRepliesActive} from './auto-replies.js';
 import {activeCount as stickyCount} from './sticky-messages.js';
 import {isActive as countingActive} from './counting.js';
 import {isActive as tempVoiceActive} from './temp-voice.js';
+import {isActive as colorRolesActive} from './color-roles.js';
 import {COUNTERS,activeCounters,createCounter,removeCounter,updateCounters} from './counters.js';
 import {settings as sanctionSettings,stepText,stepInput,buildSteps,DEFAULT_STEPS} from './auto-sanctions.js';
 import {StringSelectMenuBuilder} from 'discord.js';
@@ -309,7 +310,8 @@ export function view(guild,s,page='accueil',notice=''){
     new ButtonBuilder().setCustomId('ngar:open').setEmoji('🤖').setLabel(`Réponses auto ${autoRepliesActive(s)?'🟢':'🔴'}`).setStyle(ButtonStyle.Secondary)),
    new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('ngpin:open').setEmoji('📌').setLabel(`Messages épinglés (${stickyCount(s)})`).setStyle(ButtonStyle.Secondary),
     new ButtonBuilder().setCustomId('ngvoc:open').setEmoji('🎙️').setLabel(`Vocaux temporaires ${tempVoiceActive(s)?'🟢':'🔴'}`).setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId('ngcnt:open').setEmoji('🔢').setLabel(`Jeu du compteur ${countingActive(s)?'🟢':'🔴'}`).setStyle(ButtonStyle.Secondary)));
+    new ButtonBuilder().setCustomId('ngcnt:open').setEmoji('🔢').setLabel(`Jeu du compteur ${countingActive(s)?'🟢':'🔴'}`).setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId('ngcol:open').setEmoji('🎨').setLabel(`Rôles de couleur ${colorRolesActive(s)?'🟢':'🔴'}`).setStyle(ButtonStyle.Secondary)));
   return {content:notice||null,embeds:[e],components:rows};
  }
  rows.push(nav(page));
