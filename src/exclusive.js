@@ -1,6 +1,7 @@
 // V33.5 — Programme partenaire : fonctionnalités réservées au serveur officiel et au serveur partenaire.
 // La commande /exclusif est enregistrée UNIQUEMENT sur ces serveurs (elle n'existe pas ailleurs)
 // et ne compte pas dans la limite des 100 commandes globales.
+import {panel as logPanel,isLogGuild} from './message-logs.js';
 import {SlashCommandBuilder,PermissionFlagsBits as P,ChannelType,EmbedBuilder,MessageFlags,REST,Routes,ActionRowBuilder,ButtonBuilder,ButtonStyle} from 'discord.js';
 import {getGuild,save} from './store.js';
 import {snapshotGuild} from './security-v30.js';
@@ -46,6 +47,7 @@ export const exclusiveJSON=new SlashCommandBuilder().setName('exclusif').setDesc
   .addUserOption(o=>o.setName('membre').setDescription('Membre ou utilisateur').setRequired(true)))
  .addSubcommand(s=>s.setName('sauvegarde').setDescription('Sauvegarde automatique quotidienne des rôles et salons')
   .addBooleanOption(o=>o.setName('actif').setDescription('Sauvegarde chaque jour').setRequired(true)))
+ .addSubcommand(s=>s.setName('logs').setDescription('Journal des messages (serveur officiel) : générer le salon réservé au staff'))
  .addSubcommand(s=>s.setName('boost').setDescription('Activer ou couper le bonus ×2 (XP et pièces)')
   .addBooleanOption(o=>o.setName('actif').setDescription('Bonus ×2 actif').setRequired(true)))
  .toJSON();
@@ -81,6 +83,7 @@ export async function handleExclusive(i){
  if(!isExclusive(i.guildId)){await i.reply({content:'💎 Cette commande est réservée aux serveurs partenaires de NexGuard.',...E});return true;}
  if(!i.memberPermissions?.has(P.ManageGuild)){await i.reply({content:'⛔ Il faut la permission **Gérer le serveur**.',...E});return true;}
  const s=getGuild(i.guildId);s.config??={};const sub=i.options.getSubcommand();
+ if(sub==='logs'){if(!isLogGuild(i.guildId)){await i.reply({content:'📜 Le journal des messages est réservé au serveur officiel NexGuard.',...E});return true;}await i.reply({...logPanel(s),...E});return true;}
  if(sub==='statut'){
   const others=EXCLUSIVE_GUILDS.filter(x=>x!==i.guildId).map(x=>i.client.guilds.cache.get(x)?.name||'(NexGuard n’y est pas encore)');
   const e=new EmbedBuilder().setColor(0xf1c40f).setTitle(`💎 ${roleOf(i.guildId)} NexGuard`).setDescription([
