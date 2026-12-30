@@ -1,5 +1,5 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='50.1.0';
+export const VERSION='50.0.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
@@ -40,11 +40,6 @@ export const UPCOMING=[
  ].join('\n')},
 ];
 export const HISTORY=[
- {version:'50.1.0',title:'Journal des messages et vocal permanent',changes:[
-  '📜 /config journal : un salon réservé au staff reçoit chaque message envoyé, modifié ou supprimé (auteur, texte, salon, heure à la seconde)',
-  '🗑️ Message supprimé : le texte reste dans le journal, avec qui l’a supprimé si ce n’est pas l’auteur',
-  '📥 Bouton « Recopier l’historique » : les anciens messages (jusqu’à 500 par salon) sont recopiés dans le journal',
-  '🔊 /config vocal : NexGuard reste connecté en permanence dans un salon vocal et se reconnecte tout seul après un redémarrage']},
  {version:'50.0.0',title:'Anti-phishing',changes:[
   '🎣 Nouveau dans /config panneau → Modération & sécurité : « Anti-phishing » — les liens d’arnaque sont supprimés tout de suite',
   '🕵️ Reconnaît les faux Discord, Steam, Roblox, Nitro (dlscord, disc0rd, steamcommunlty, lettres cyrilliques, discord-nitro.gift…) et les messages « Nitro gratuit » avec un lien',
