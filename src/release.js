@@ -1,13 +1,8 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='51.0.0';
+export const VERSION='52.0.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
- {version:'52.0.0',title:'AutoMod+ : majuscules et émojis',silent:true,details:[
-  '🔠 Les messages écrits presque tout en MAJUSCULES sont filtrés',
-  '😵 Trop d’émojis dans un message : supprimé avec un avertissement',
-  '⚙️ Seuils et salons exemptés réglables dans /config panneau',
- ].join('\n')},
  {version:'53.0.0',title:'AutoMod : liste blanche de liens',silent:true,details:[
   '✅ Les sites choisis par le staff (YouTube, Roblox, ton site…) restent autorisés',
   '🚫 Les autres liens sont filtrés par l’AutoMod, avec un avertissement clair',
@@ -38,8 +33,20 @@ export const UPCOMING=[
   '🛡️ Limite de dons par jour réglable pour éviter les abus et les comptes doubles',
   '📝 Chaque don est noté dans les journaux, réglages dans /config panneau',
  ].join('\n')},
+ {version:'59.0.0',title:'Économie : boutique de rôles temporaires',silent:true,details:[
+  '🛒 Le staff met en vente des rôles pour une durée choisie (1 jour, 7 jours, 30 jours…)',
+  '⏳ Le rôle est retiré tout seul à la fin, avec un rappel au membre avant l’expiration',
+  '⚙️ Prix, durée et stock réglables dans /config panneau, achats notés dans les journaux',
+ ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'52.0.0',title:'AutoMod+ : majuscules et émojis',changes:[
+  '🔠 Nouveau dans /config panneau → Modération & sécurité : « AutoMod+ » — les messages écrits presque tout en MAJUSCULES et ceux avec trop d’émojis sont filtrés',
+  '📏 Seuil réglable (60 à 90 % de majuscules, dès 8, 12 ou 20 lettres : « OK » ou « GG » ne comptent jamais) · maximum de 5 à 15 émojis par message',
+  '🧠 Liens, mentions, émojis du serveur et blocs de code ignorés · un émoji composé (👍🏽, 🇫🇷) compte pour 1 · messages modifiés vérifiés aussi',
+  '⚖️ Action au choix : rappel seulement, suppression + rappel, ou suppression + avertissement (compte pour les sanctions automatiques)',
+  '🛡️ Staff ignoré (réglable), jusqu’à 10 salons exemptés, rappel effacé après 8 s sans notification, 1 rappel par membre par minute',
+  '🧪 « Tester un message » sans rien supprimer · statistiques, 5 derniers cas et journaux avec le texte du message']},
  {version:'51.0.0',title:'Anti-mention fantôme',changes:[
   '👻 Nouveau dans /config panneau → Modération & sécurité : « Mentions fantômes » — fini les membres qui mentionnent quelqu’un puis suppriment leur message',
   '⏱️ Message supprimé moins de 30 s, 1 min, 2 min ou 5 min après l’envoi (au choix) · mention retirée en modifiant le message repérée aussi',
