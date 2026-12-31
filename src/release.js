@@ -1,13 +1,8 @@
 import {SlashCommandBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
-export const VERSION='50.0.0';
+export const VERSION='51.0.0';
 // Annonces de maintenance : ajouter {id,title,when,details} pour prévenir tous les serveurs (une seule fois par id).
 export const MAINTENANCE=[];
 export const UPCOMING=[
- {version:'51.0.0',title:'Anti-mention fantôme',silent:true,details:[
-  '👻 Une mention supprimée juste après (ghost ping) est repérée',
-  '📢 Le membre mentionné est prévenu de qui l’a mentionné',
-  '📝 Tout est noté dans le salon des journaux',
- ].join('\n')},
  {version:'52.0.0',title:'AutoMod+ : majuscules et émojis',silent:true,details:[
   '🔠 Les messages écrits presque tout en MAJUSCULES sont filtrés',
   '😵 Trop d’émojis dans un message : supprimé avec un avertissement',
@@ -38,8 +33,19 @@ export const UPCOMING=[
   '🏆 Classement de la réputation du serveur, visible par tous',
   '🛡️ Anti-abus : pas de +rep à soi-même ni deux fois de suite à la même personne, réglages dans /config panneau',
  ].join('\n')},
+ {version:'58.0.0',title:'Économie : dons de pièces',silent:true,details:[
+  '🎁 Un membre peut donner des pièces à un autre membre',
+  '🛡️ Limite de dons par jour réglable pour éviter les abus et les comptes doubles',
+  '📝 Chaque don est noté dans les journaux, réglages dans /config panneau',
+ ].join('\n')},
 ];
 export const HISTORY=[
+ {version:'51.0.0',title:'Anti-mention fantôme',changes:[
+  '👻 Nouveau dans /config panneau → Modération & sécurité : « Mentions fantômes » — fini les membres qui mentionnent quelqu’un puis suppriment leur message',
+  '⏱️ Message supprimé moins de 30 s, 1 min, 2 min ou 5 min après l’envoi (au choix) · mention retirée en modifiant le message repérée aussi',
+  '📢 Signalement au choix : dans le salon (effacé après 2 min), en privé aux membres mentionnés, les deux, ou journaux seulement — sans aucune notification en plus',
+  '🛡️ Jamais pour les bots ni une mention de soi-même · un message supprimé par un modérateur ou par NexGuard n’est pas signalé · staff vérifié ou ignoré au choix',
+  '📝 Journaux avec le texte du message et le délai · anti-spam (1 signalement par membre toutes les 10 s) · statistiques et 5 derniers cas']},
  {version:'50.0.0',title:'Anti-phishing',changes:[
   '🎣 Nouveau dans /config panneau → Modération & sécurité : « Anti-phishing » — les liens d’arnaque sont supprimés tout de suite',
   '🕵️ Reconnaît les faux Discord, Steam, Roblox, Nitro (dlscord, disc0rd, steamcommunlty, lettres cyrilliques, discord-nitro.gift…) et les messages « Nitro gratuit » avec un lien',
